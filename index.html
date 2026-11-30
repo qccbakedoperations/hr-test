@@ -505,6 +505,44 @@ table.report tr.gap { background: #fffbeb; }
 }
 .leave-doc-link { align-self: flex-start; }
 
+.badge-super-admin {
+  display: inline-block;
+  background: #4c1d95;
+  color: #fde68a;
+  border: 1px solid #fbbf24;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-weight: 800;
+  font-size: 11px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+.idbar .badge-super-admin { margin-left: 4px; }
+.warn-list { margin: 0 0 12px; }
+.warn-banner {
+  background: #fff7ed;
+  color: #9a3412;
+  border: 1px solid #fdba74;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+.approval-card {
+  background: var(--card, #fff);
+  border: 1px solid var(--line, #e2e8f0);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.approval-card h2 { font-size: 17px; margin: 0 0 10px; }
+.approval-card label { display: block; font-size: 13px; font-weight: 700; margin: 8px 0 4px; }
+.approval-card select { width: 100%; min-height: 44px; }
+.approval-readonly { font-size: 15px; padding: 8px 0; }
+.approval-readonly.invalid { color: #b91c1c; font-weight: 700; }
+
 body.is-test {
   --accent: #ea580c;
   --accent-press: #c2410c;
@@ -623,7 +661,7 @@ body.is-test { padding-top: 32px; box-sizing: border-box; }
   <section id="screen-supervisor" class="screen">
     <div class="topbar" id="topbar-supervisor"></div>
     <div class="page-wrap">
-      <h1>Supervisor</h1>
+      <h1 id="role-home-title-supervisor">Supervisor</h1>
       <p class="hint">You can also clock in on this phone if you are working a shift.</p>
       <p class="etext" id="e-supervisor"></p>
       <div class="home-tiles" id="tiles-supervisor"></div>
@@ -633,7 +671,7 @@ body.is-test { padding-top: 32px; box-sizing: border-box; }
   <section id="screen-manager" class="screen">
     <div class="topbar" id="topbar-manager"></div>
     <div class="page-wrap">
-      <h1>Manager</h1>
+      <h1 id="role-home-title-manager">Manager</h1>
       <p class="hint">You can also clock in on this phone if you are working a shift.</p>
       <p class="etext" id="e-manager"></p>
       <div class="home-tiles" id="tiles-manager"></div>
@@ -792,6 +830,7 @@ body.is-test { padding-top: 32px; box-sizing: border-box; }
         <select id="staff-filter-outlet"></select>
         <div class="actions row-actions" id="staff-head-actions"></div>
       </div>
+      <div id="staff-warnings" class="warn-list" hidden></div>
       <p class="etext" id="e-staff"></p>
       <p class="oktext" id="ok-staff"></p>
       <div id="staff-confirm" class="onpage-confirm" hidden></div>
@@ -833,6 +872,22 @@ body.is-test { padding-top: 32px; box-sizing: border-box; }
     </div>
   </section>
 
+  <section id="screen-approval" class="screen">
+    <div class="topbar" id="topbar-approval"></div>
+    <div class="page-wrap">
+      <div class="page-head">
+        <h1>Approval line</h1>
+        <button type="button" class="btn-secondary" data-act="back-role-home">Back</button>
+      </div>
+      <p class="hint" id="approval-hint">For each location, set who reviews staff leave first (usually the supervisor), then the manager. A supervisor’s own leave goes to the supervisor approver (usually the manager) in one step.</p>
+      <div id="approval-warnings" class="warn-list" hidden></div>
+      <p class="etext" id="e-approval"></p>
+      <p class="oktext" id="ok-approval"></p>
+      <div id="approval-lines"></div>
+      <div class="actions row-actions" id="approval-actions"></div>
+    </div>
+  </section>
+
 </div>
 
 <script>
@@ -854,7 +909,7 @@ var HR = (function () {
   var STAFF_ACTIVE = 'Active';
   var STAFF_LEFT = 'Left';
   var STAFF_INACTIVE_MESSAGE = 'This ID is no longer active. Please see your manager.';
-  var SCREEN_FOR_ROLE = { Cashier: 'home', Supervisor: 'supervisor', Manager: 'manager' };
+  var SCREEN_FOR_ROLE = { Cashier: 'home', Supervisor: 'supervisor', Manager: 'manager', SuperAdmin: 'manager' };
   var PUNCH_IN = 'In';
   var PUNCH_OUT = 'Out';
   var PHOTO_MAX_EDGE = 480;
@@ -996,6 +1051,7 @@ var HR = (function () {
 
   function canonRole(r) {
     var s = String(r == null ? '' : r).trim().toLowerCase();
+    if (s === 'super admin' || s === 'superadmin' || s === 'founder') return 'SuperAdmin';
     if (s === 'manager') return 'Manager';
     if (s === 'supervisor') return 'Supervisor';
     return 'Cashier';
@@ -1006,15 +1062,23 @@ var HR = (function () {
   }
 
   function roleLabel(role) {
-    return canonRole(role) === 'Cashier' ? ROLE_STAFF_NAME : canonRole(role);
+    var c = canonRole(role);
+    if (c === 'Cashier') return ROLE_STAFF_NAME;
+    if (c === 'SuperAdmin') return 'Super Admin';
+    return c;
   }
 
   function parseRoleChoice(r) {
     var s = String(r == null ? '' : r).trim().toLowerCase();
+    if (s === 'super admin' || s === 'superadmin' || s === 'founder') return 'SuperAdmin';
     if (s === 'manager') return 'Manager';
     if (s === 'supervisor') return 'Supervisor';
     if (s === 'cashier' || s === 'staff') return 'Cashier';
     return '';
+  }
+
+  function isSuperAdmin(staff) {
+    return !!(staff && canonRole(staff.role) === 'SuperAdmin');
   }
 
   function sameStaff(a, b) {
@@ -1033,6 +1097,7 @@ var HR = (function () {
 
   function managerCanSeeStaff(manager, staff) {
     if (!manager || !staff) return false;
+    if (isSuperAdmin(manager)) return true;
     if (canonRole(manager.role) !== 'Manager') return false;
     return outletsOverlap(manager.outlets, staff.outlets);
   }
@@ -1060,9 +1125,11 @@ var HR = (function () {
 
   function managerCanManageStaff(manager, staff) {
     if (!manager || !staff) return false;
+    if (isSuperAdmin(staff) && !isSuperAdmin(manager)) return false;
+    if (isSuperAdmin(manager)) return true;
     if (canonRole(manager.role) !== 'Manager') return false;
     if (isAllOutletsManager(manager)) return true;
-    if (isAllOutlets(staff.outlets)) return false;
+    if (isAllOutlets(staff.outlets) || isSuperAdmin(staff)) return false;
     var mine = parseList(manager.outlets).map(function (x) { return x.toLowerCase(); });
     var theirs = parseList(staff.outlets).map(function (x) { return x.toLowerCase(); });
     for (var i = 0; i < theirs.length; i++) {
@@ -1077,6 +1144,231 @@ var HR = (function () {
       if (s && isAllOutletsManager(s) && isStaffActive(s)) n++;
     });
     return n;
+  }
+
+  function countActiveManagers(list) {
+    var n = 0;
+    (list || []).forEach(function (s) {
+      if (s && canonRole(s.role) === 'Manager' && isStaffActive(s)) n++;
+    });
+    return n;
+  }
+
+  function countActiveSuperAdmins(list) {
+    var n = 0;
+    (list || []).forEach(function (s) {
+      if (s && isSuperAdmin(s) && isStaffActive(s)) n++;
+    });
+    return n;
+  }
+
+  function staffById(list, id) {
+    var want = normalizePin(id);
+    if (!want) return null;
+    var found = null;
+    (list || []).forEach(function (s) {
+      if (s && normalizePin(s.id || s.pin) === want) found = s;
+    });
+    return found;
+  }
+
+  function validApprover(id, ctx) {
+    var rec = staffById((ctx && ctx.staff) || [], id);
+    if (!rec || !isStaffActive(rec)) return null;
+    var role = canonRole(rec.role);
+    if (role === 'Supervisor' || role === 'Manager' || role === 'SuperAdmin') return rec;
+    return null;
+  }
+
+  function anyActiveManager(ctx, exceptId) {
+    var skip = normalizePin(exceptId);
+    var fallback = null;
+    ((ctx && ctx.staff) || []).forEach(function (s) {
+      if (!s || !isStaffActive(s)) return;
+      if (skip && normalizePin(s.id || s.pin) === skip) return;
+      if (canonRole(s.role) === 'Manager') {
+        if (isAllOutletsManager(s)) fallback = s;
+        else if (!fallback) fallback = s;
+      }
+    });
+    if (fallback) return fallback;
+    ((ctx && ctx.staff) || []).forEach(function (s) {
+      if (!s || !isStaffActive(s) || !isSuperAdmin(s)) return;
+      if (skip && normalizePin(s.id || s.pin) === skip) return;
+      fallback = s;
+    });
+    return fallback;
+  }
+
+  function normalizeApprovalLine(raw) {
+    raw = raw || {};
+    return {
+      location: String(raw.location || raw.outlet || '').trim(),
+      step1Id: normalizePin(raw.step1Id || raw.step1 || ''),
+      step2Id: normalizePin(raw.step2Id || raw.step2 || ''),
+      supervisorApproverId: normalizePin(raw.supervisorApproverId || raw.supervisorApprover || '')
+    };
+  }
+
+  function deriveApprovalLines(outlets, staff) {
+    var names = [];
+    (outlets || []).forEach(function (o) {
+      var n = String((o && (o.name || o)) || '').trim();
+      if (n && names.indexOf(n) < 0) names.push(n);
+    });
+    (staff || []).forEach(function (s) {
+      var so = supervisorOutletOf(s);
+      if (so && names.indexOf(so) < 0) names.push(so);
+      if (s && !isAllOutlets(s.outlets) && !isSuperAdmin(s)) {
+        parseList(s.outlets).forEach(function (n) {
+          if (n && names.indexOf(n) < 0) names.push(n);
+        });
+      }
+    });
+    return names.map(function (loc) {
+      var step1 = '';
+      var step2 = '';
+      (staff || []).forEach(function (s) {
+        if (!s || !isStaffActive(s)) return;
+        if (canonRole(s.role) === 'Supervisor' && supervisorOutletOf(s) === loc && !step1) step1 = normalizePin(s.id || s.pin);
+        if (canonRole(s.role) === 'Manager' && (isAllOutletsManager(s) || outletMatch(s.outlets, loc))) {
+          if (isAllOutletsManager(s) || !step2) step2 = normalizePin(s.id || s.pin);
+        }
+      });
+      if (!step2) {
+        var fb = anyActiveManager({ staff: staff });
+        step2 = fb ? normalizePin(fb.id || fb.pin) : '';
+      }
+      return { location: loc, step1Id: step1, step2Id: step2, supervisorApproverId: step2 };
+    });
+  }
+
+  function approvalContext(ctx) {
+    ctx = ctx || {};
+    var staff = ctx.staff || [];
+    var lines = ctx.approvalLines;
+    if (!lines || !lines.length) lines = deriveApprovalLines(ctx.outlets || [], staff);
+    lines = (lines || []).map(normalizeApprovalLine).filter(function (l) { return l.location; });
+    return { staff: staff, approvalLines: lines, outlets: ctx.outlets || [], approvalHints: ctx.approvalHints || [] };
+  }
+
+  function approvalLineFor(outlet, ctx) {
+    var ctx2 = approvalContext(ctx);
+    var want = String(outlet || '').trim().toLowerCase();
+    var found = null;
+    ctx2.approvalLines.forEach(function (l) {
+      if (String(l.location || '').trim().toLowerCase() === want) found = l;
+    });
+    return found;
+  }
+
+  function assignedStep1(outlet, ctx) {
+    var line = approvalLineFor(outlet, ctx);
+    return validApprover(line && line.step1Id, approvalContext(ctx));
+  }
+
+  function assignedStep2(outlet, ctx) {
+    var line = approvalLineFor(outlet, ctx);
+    var ctx2 = approvalContext(ctx);
+    var rec = validApprover(line && line.step2Id, ctx2);
+    if (rec) return rec;
+    return anyActiveManager(ctx2);
+  }
+
+  function assignedSupervisorApprover(outlet, ctx) {
+    var line = approvalLineFor(outlet, ctx);
+    var ctx2 = approvalContext(ctx);
+    var rec = validApprover(line && line.supervisorApproverId, ctx2);
+    if (rec) return rec;
+    return assignedStep2(outlet, ctx2);
+  }
+
+  function staffHasStep1(outlet, ctx) {
+    if (ctx && ctx.approvalHints && ctx.approvalHints.length) {
+      var want = String(outlet || '').trim().toLowerCase();
+      var hint = null;
+      ctx.approvalHints.forEach(function (h) {
+        if (String(h.outlet || h.location || '').trim().toLowerCase() === want) hint = h;
+      });
+      if (hint) return !!hint.hasStep1;
+    }
+    return !!assignedStep1(outlet, ctx);
+  }
+
+  function initialLeaveStatus(person, outlet, ctx) {
+    var role = person ? canonRole(person.role) : 'Cashier';
+    if (role === 'Supervisor' || role === 'Manager' || role === 'SuperAdmin') return LEAVE_PENDING_MANAGER;
+    return staffHasStep1(outlet, ctx) ? LEAVE_PENDING_SUPERVISOR : LEAVE_PENDING_MANAGER;
+  }
+
+  function applicantRoleForLeave(leave, ctx) {
+    if (!leave) return 'Cashier';
+    if (leave.applicantRole) return canonRole(leave.applicantRole);
+    var rec = staffById((ctx && ctx.staff) || [], leave.employeeId);
+    return rec ? canonRole(rec.role) : 'Cashier';
+  }
+
+  function managerForLeave(leave, ctx) {
+    var role = applicantRoleForLeave(leave, ctx);
+    if (role === 'Supervisor' || role === 'Manager' || role === 'SuperAdmin') {
+      return assignedSupervisorApprover(leave && leave.outlet, ctx);
+    }
+    return assignedStep2(leave && leave.outlet, ctx);
+  }
+
+  function approvalLineWarnings(lines, staff) {
+    var ctx = { staff: staff || [], approvalLines: lines || [] };
+    var ctx2 = approvalContext(ctx);
+    var list = (lines && lines.length) ? ctx2.approvalLines : deriveApprovalLines(ctx2.outlets, ctx2.staff);
+    var warnings = [];
+    list.forEach(function (line) {
+      var s1 = validApprover(line.step1Id, ctx2);
+      var s2 = validApprover(line.step2Id, ctx2);
+      var loc = line.location;
+      if (!s1 && !s2 && !anyActiveManager(ctx2)) {
+        warnings.push({ location: loc, message: loc + ' has no approver.' });
+      } else if (!s1 && !s2) {
+        warnings.push({ location: loc, message: loc + ' has no approver. Leave will go to any active manager until you set one.' });
+      } else if (!s1) {
+        warnings.push({ location: loc, message: loc + ' has no step-1 approver. Leave will go to the manager until you set one.' });
+      } else if (!s2) {
+        warnings.push({ location: loc, message: loc + ' has no manager. Leave will go to any active manager until you set one.' });
+      }
+    });
+    return warnings;
+  }
+
+  function fallbackApprovalIds(leavingId, ctx) {
+    var fb = anyActiveManager(ctx, leavingId);
+    return fb ? normalizePin(fb.id || fb.pin) : '';
+  }
+
+  function applyApproverFallback(lines, leavingId, fallbackId) {
+    var leaveId = normalizePin(leavingId);
+    var nextId = normalizePin(fallbackId);
+    return (lines || []).map(function (line) {
+      var n = normalizeApprovalLine(line);
+      if (n.step1Id === leaveId) n.step1Id = nextId;
+      if (n.step2Id === leaveId) n.step2Id = nextId;
+      if (n.supervisorApproverId === leaveId) n.supervisorApproverId = nextId;
+      return n;
+    });
+  }
+
+  function pendingLeaveReroutePlan(leaves, ctx) {
+    var plan = [];
+    (leaves || []).forEach(function (l) {
+      if (!l || l.status !== LEAVE_PENDING_SUPERVISOR) return;
+      if (assignedStep1(l.outlet, ctx)) return;
+      plan.push({
+        leaveId: l.leaveId,
+        fromStatus: LEAVE_PENDING_SUPERVISOR,
+        toStatus: LEAVE_PENDING_MANAGER,
+        outlet: l.outlet,
+        toApprover: managerForLeave(l, ctx)
+      });
+    });
+    return plan;
   }
 
   function knownOutletName(name, outlets) {
@@ -1103,15 +1395,22 @@ var HR = (function () {
     var role = parseRoleChoice(item.role);
     if (!role) return fail('role', 'Pick a role');
     var editor = ctx.editor;
+    var existing = null;
+    (ctx.staff || []).forEach(function (s) {
+      if (normalizePin(s.id || s.pin) === id) existing = s;
+    });
+    if (existing && isSuperAdmin(existing) && !(editor && isSuperAdmin(editor))) {
+      return fail('role', 'Only a Super Admin can change a Super Admin record');
+    }
+    if (role === 'SuperAdmin' && !(editor && isSuperAdmin(editor))) {
+      return fail('role', 'Only a Super Admin can add or change a Super Admin');
+    }
     if (editor && normalizePin(editor.id || editor.pin) === id) {
       if (role !== canonRole(editor.role)) return fail('role', 'You cannot change your own role');
-      if (canonStaffStatus(item.active != null ? item.active : STAFF_ACTIVE) === STAFF_LEFT && isStaffActive(editor)) {
-        return fail('active', 'You cannot set yourself as Left');
-      }
     }
     var rawOutlet = String(item.outlets != null ? item.outlets : (item.outlet || '')).trim();
     var outlets;
-    if (role === 'Manager' && isAllOutlets(rawOutlet)) {
+    if (role === 'SuperAdmin' || (role === 'Manager' && isAllOutlets(rawOutlet))) {
       outlets = 'All';
     } else {
       var names = parseList(rawOutlet);
@@ -1122,9 +1421,10 @@ var HR = (function () {
       if (!official) return fail('outlet', 'Pick an outlet from the list');
       outlets = official;
     }
-    if (role !== 'Manager' && (isAllOutlets(outlets) || parseList(outlets).length !== 1)) {
+    if (role !== 'Manager' && role !== 'SuperAdmin' && (isAllOutlets(outlets) || parseList(outlets).length !== 1)) {
       return fail('outlet', 'Staff and supervisors must be assigned to one outlet');
     }
+    if (role === 'SuperAdmin') outlets = 'All';
     var region = isAllOutlets(outlets) ? canonRegion(item.region) : regionForOutlet(outlets, ctx.outlets);
     var active = canonStaffStatus(item.active != null ? item.active : STAFF_ACTIVE);
     var supervisorOf = role === 'Supervisor' ? outlets : '';
@@ -1152,11 +1452,11 @@ var HR = (function () {
       }
     });
     if (!replaced) next.push({ id: id, name: name, outlets: outlets, role: role, region: region, supervisorOf: supervisorOf, active: active });
-    if (countAllOutletManagers(next) < 1) {
-      var field = 'role';
-      if (active === STAFF_LEFT) field = 'active';
-      else if (role === 'Manager' && !isAllOutlets(outlets)) field = 'outlet';
-      return fail(field, 'There must be at least one manager for all outlets');
+    if (countActiveSuperAdmins(next) < 1) {
+      return fail(role !== 'SuperAdmin' ? 'role' : 'active', 'At least one Super Admin is needed.');
+    }
+    if (countActiveManagers(next) < 1 && countActiveSuperAdmins(next) < 1) {
+      return fail(active === STAFF_LEFT ? 'active' : 'role', 'At least one active manager is needed.');
     }
 
     return {
@@ -1475,6 +1775,7 @@ var HR = (function () {
     if (reason === 'outlet') return 'Not assigned to this outlet';
     if (reason === 'offline-manager') return 'Manager login needs internet';
     if (reason === 'offline-supervisor') return 'Supervisor login needs internet';
+    if (reason === 'offline-superadmin') return 'Super Admin login needs internet';
     if (reason === 'locked') return 'Too many tries. Try again in 5 minutes.';
     if (reason === 'inactive') return STAFF_INACTIVE_MESSAGE;
     if (reason === 'bound') return 'This phone is set up for another staff member. Use Change staff (needs internet).';
@@ -1921,7 +2222,7 @@ var HR = (function () {
         half: half,
         days: days,
         reason: String(app.reason || '').trim().slice(0, 500),
-        status: LEAVE_PENDING_SUPERVISOR,
+        status: initialLeaveStatus(person, outlet, ctx),
         device: cleanDeviceName(app.device),
         deviceAt: deviceAt.toISOString(),
         receivedAt: receivedAt ? receivedAt.toISOString() : '',
@@ -1934,6 +2235,7 @@ var HR = (function () {
 
   function canSeeOutlet(viewer, outlet) {
     if (!viewer) return false;
+    if (isSuperAdmin(viewer)) return true;
     var role = canonRole(viewer.role);
     if (role === 'Manager') return outletMatch(viewer.outlets, outlet);
     if (role === 'Supervisor') {
@@ -1944,43 +2246,61 @@ var HR = (function () {
     return false;
   }
 
-  function canDoSupervisorStep(viewer, leave) {
-    if (!viewer || !leave) return false;
+  function canDoSupervisorStep(viewer, leave, ctx) {
+    if (!viewer || !leave || !isStaffActive(viewer)) return false;
+    if (isSuperAdmin(viewer)) return true;
     var role = canonRole(viewer.role);
     if (role !== 'Supervisor' && role !== 'Manager') return false;
-    return canSeeOutlet(viewer, leave.outlet);
+    var step1 = assignedStep1(leave.outlet, ctx);
+    if (step1) return sameStaff(step1, viewer);
+    var mgr = assignedStep2(leave.outlet, ctx);
+    return !!(mgr && sameStaff(mgr, viewer));
   }
 
-  function canDoManagerStep(viewer, leave) {
-    if (!viewer || !leave) return false;
+  function canDoManagerStep(viewer, leave, ctx) {
+    if (!viewer || !leave || !isStaffActive(viewer)) return false;
+    if (isSuperAdmin(viewer)) return true;
     if (canonRole(viewer.role) !== 'Manager') return false;
-    return canSeeOutlet(viewer, leave.outlet);
+    var assigned = managerForLeave(leave, ctx);
+    if (assigned) return sameStaff(assigned, viewer);
+    return true;
   }
 
-  function validateLeaveReview(leave, reviewer, decision, reason) {
+  function validateLeaveReview(leave, reviewer, decision, reason, ctx) {
     if (!leave) return fail('leave', 'Leave application not found');
     var dec = String(decision || '').trim().toLowerCase();
     if (dec !== 'approve' && dec !== 'reject') return fail('decision', 'Approve or reject');
     var why = String(reason || '').trim();
     if (dec === 'reject' && !why) return fail('reason', 'Give a reason for rejecting');
+    var override = isSuperAdmin(reviewer);
     if (leave.status === LEAVE_PENDING_SUPERVISOR) {
-      if (!canDoSupervisorStep(reviewer, leave)) return fail('role', 'You cannot review this leave');
+      if (!canDoSupervisorStep(reviewer, leave, ctx)) return fail('role', 'You cannot review this leave');
       return {
         ok: true,
         nextStatus: dec === 'approve' ? LEAVE_PENDING_MANAGER : LEAVE_REJECTED,
-        step: 'supervisor'
+        step: 'supervisor',
+        override: override
       };
     }
     if (leave.status === LEAVE_PENDING_MANAGER) {
-      if (!canDoManagerStep(reviewer, leave)) return fail('role', 'A manager needs to review this leave');
+      if (!canDoManagerStep(reviewer, leave, ctx)) return fail('role', 'A manager needs to review this leave');
       return {
         ok: true,
         nextStatus: dec === 'approve' ? LEAVE_APPROVED : LEAVE_REJECTED,
-        step: 'manager'
+        step: 'manager',
+        override: override
       };
     }
     return fail('status', 'This leave is no longer waiting for a review');
   }
+
+  function canCancelLeave(leave) {
+    if (!leave) return false;
+    if (leave.status === LEAVE_PENDING_SUPERVISOR) return true;
+    if (leave.status === LEAVE_PENDING_MANAGER && !String(leave.supervisorDecision || '').trim()) return true;
+    return false;
+  }
+
 
   function csvEscape(v) {
     var s = v == null ? '' : String(v);
@@ -2094,8 +2414,19 @@ var HR = (function () {
     return u.indexOf(realTok) >= 0 || u.indexOf(testTok) >= 0;
   }
 
-  var APP_VERSION = 3;
+  var APP_VERSION = 4;
   var RELEASE_NOTES = [
+    {
+      version: 4,
+      date: '2026-11-30',
+      notes: [
+        'Leave approval follows a line you set for each location: staff go to that location\u2019s supervisor, then its manager. A supervisor\u2019s own leave goes to the manager in one step. Central Kitchen has its own line, separate from the outlets.',
+        'Managers can open Approval line to choose the approvers from active staff. Supervisors can view their own line. If an approver has left, a warning appears, leave falls back to the location\u2019s manager (or any active manager), and pending leave is re-routed. This is written to the Audit Log.',
+        'You cannot mark the last active manager as Left, or change their role, if there is no Super Admin to fall back to. If a manager leaves, their approval slots pass to another active manager.',
+        'A Super Admin (the founder) can do everything a manager can, at every location, including staff, approval lines and reports, and can approve any pending leave as an override. Super Admin records can only be changed by a Super Admin, and at least one Super Admin must stay active.',
+        'Managers can promote staff to Manager on the Staff page.'
+      ]
+    },
     {
       version: 3,
       date: '2026-11-30',
@@ -2236,12 +2567,31 @@ var HR = (function () {
     roleLabel: roleLabel,
     parseRoleChoice: parseRoleChoice,
     sameStaff: sameStaff,
+    isSuperAdmin: isSuperAdmin,
     isAllOutletsManager: isAllOutletsManager,
     managerCanSeeStaff: managerCanSeeStaff,
     managerCanManageStaff: managerCanManageStaff,
     supervisorOutletOf: supervisorOutletOf,
     regionForOutlet: regionForOutlet,
     countAllOutletManagers: countAllOutletManagers,
+    countActiveManagers: countActiveManagers,
+    countActiveSuperAdmins: countActiveSuperAdmins,
+    staffById: staffById,
+    validApprover: validApprover,
+    anyActiveManager: anyActiveManager,
+    normalizeApprovalLine: normalizeApprovalLine,
+    deriveApprovalLines: deriveApprovalLines,
+    approvalContext: approvalContext,
+    approvalLineFor: approvalLineFor,
+    assignedStep1: assignedStep1,
+    assignedStep2: assignedStep2,
+    assignedSupervisorApprover: assignedSupervisorApprover,
+    staffHasStep1: staffHasStep1,
+    initialLeaveStatus: initialLeaveStatus,
+    managerForLeave: managerForLeave,
+    approvalLineWarnings: approvalLineWarnings,
+    applyApproverFallback: applyApproverFallback,
+    pendingLeaveReroutePlan: pendingLeaveReroutePlan,
     validateStaffRecord: validateStaffRecord,
     malaysiaDate: malaysiaDate,
     malaysiaTime: malaysiaTime,
@@ -2300,6 +2650,7 @@ var HR = (function () {
     canDoSupervisorStep: canDoSupervisorStep,
     canDoManagerStep: canDoManagerStep,
     validateLeaveReview: validateLeaveReview,
+    canCancelLeave: canCancelLeave,
     csvEscape: csvEscape,
     toCsv: toCsv,
     attendanceReportRows: attendanceReportRows,
@@ -2368,7 +2719,8 @@ var HR_APP = (function () {
     confirm: null,
     unlock: false,
     loginPurpose: 'session',
-    staffPage: { list: [], outlets: [], canEdit: false, selfId: '', formMode: '', editingId: '', saving: false },
+    staffPage: { list: [], outlets: [], canEdit: false, selfId: '', formMode: '', editingId: '', saving: false, isSuperAdmin: false, warnings: [] },
+    approvalPage: { lines: [], choices: [], canEdit: false, warnings: [], saving: false },
     leaveAttach: []
   };
   var camera = { open: false, type: null, stream: null, raw: null, punch: null };
@@ -2681,13 +3033,14 @@ var HR_APP = (function () {
     if (name === 'pending') loadPending();
     if (name === 'reports') renderReports();
     if (name === 'staff') loadStaffList();
+    if (name === 'approval') loadApprovalLines();
     if (name === 'review') renderReview();
   }
 
   function roleHome() {
     if (!state.user) return 'login';
     var role = HR.canonRole(state.user.role);
-    if (role === 'Manager') return 'manager';
+    if (role === 'Manager' || role === 'SuperAdmin') return 'manager';
     if (role === 'Supervisor') return 'supervisor';
     return 'home';
   }
@@ -2706,7 +3059,7 @@ var HR_APP = (function () {
   }
 
   function renderChrome() {
-    var screens = ['login', 'home', 'supervisor', 'manager', 'leave-apply', 'leave-mine', 'today', 'pending', 'review', 'reports', 'staff'];
+    var screens = ['login', 'home', 'supervisor', 'manager', 'leave-apply', 'leave-mine', 'today', 'pending', 'review', 'reports', 'staff', 'approval'];
     screens.forEach(function (s) {
       var el = $('topbar-' + s);
       if (el) el.innerHTML = topbarHtml();
@@ -2716,7 +3069,9 @@ var HR_APP = (function () {
   function topbarHtml() {
     var u = state.user;
     var who = u ? escapeHtml(u.name) : '<span class="idmuted">not logged in</span>';
-    var role = u ? escapeHtml(HR.roleLabel(u.role)) : '';
+    var role = '';
+    if (u && HR.isSuperAdmin(u)) role = '<span class="badge-super-admin">Super Admin</span>';
+    else if (u) role = escapeHtml(HR.roleLabel(u.role));
     var pending = state.pendingCount
       ? '<span class="pending-pill">' + state.pendingCount + ' waiting to sync</span>'
       : (state.online ? '<span class="pending-pill ok">Synced</span>' : '');
@@ -2728,7 +3083,7 @@ var HR_APP = (function () {
       '<span class="spacer"></span>' + pending + logout +
       '</div>' +
       '<div class="idbar">' +
-      '<span class="id-item"><i>Staff</i><b>' + who + (role ? ' \u00b7 ' + role : '') + '</b></span>' +
+      '<span class="id-item"><i>Staff</i><b>' + who + (role ? (HR.isSuperAdmin(u) ? ' ' : ' \u00b7 ') + role : '') + '</b></span>' +
       '<span class="id-item idclock"><i>Time</i><b>' + escapeHtml(HR.malaysiaDateTime(new Date())) + '</b></span>' +
       '</div>';
   }
@@ -2767,6 +3122,8 @@ var HR_APP = (function () {
     else if (act === 'open-pending') showScreen('pending');
     else if (act === 'open-reports') showScreen('reports');
     else if (act === 'open-staff') showScreen('staff');
+    else if (act === 'open-approval') showScreen('approval');
+    else if (act === 'approval-save') saveApprovalLinesForm();
     else if (act === 'back-home') showScreen(roleHome() === 'home' ? 'home' : roleHome());
     else if (act === 'back-role-home') showScreen(roleHome());
     else if (act === 'open-review') openReview(t.getAttribute('data-id'));
@@ -3013,7 +3370,7 @@ var HR_APP = (function () {
         if (isInactiveResult(offline)) { flagStaffInactive(offline.error); return; }
         if (offline.ok) { finishLogin(offline, false); return; }
         bumpLock();
-        setText('e-login', HR.loginErrorText('wrong') + '. ' + HR.loginErrorText('offline-manager'));
+        setText('e-login', HR.loginErrorText('wrong') + '. Supervisor, manager or Super Admin login needs internet.');
       });
     }
     if (!state.boundId) {
@@ -3025,7 +3382,7 @@ var HR_APP = (function () {
     if (offline.ok) { finishLogin(offline, false); return; }
     bumpLock();
     if (offline.reason === 'bound') setText('e-login', offline.error);
-    else setText('e-login', HR.loginErrorText('wrong') + '. Supervisor or manager login needs internet.');
+    else setText('e-login', HR.loginErrorText('wrong') + '. Supervisor, manager or Super Admin login needs internet.');
   }
 
   function tryOnlineLogin(pin, mustBeManager) {
@@ -3038,7 +3395,7 @@ var HR_APP = (function () {
         deviceId: state.deviceId
       }).then(function (res) {
         if (!res || !res.ok) return res || { ok: false, reason: 'wrong' };
-        if (mustBeManager && HR.canonRole(res.role) !== 'Manager') {
+        if (mustBeManager && HR.canonRole(res.role) !== 'Manager' && HR.canonRole(res.role) !== 'SuperAdmin') {
           return { ok: false, reason: 'forbidden', error: 'Manager code needed' };
         }
         res.id = res.id || pin;
@@ -3148,10 +3505,16 @@ var HR_APP = (function () {
     var id = which === 'manager' ? 'tiles-manager' : 'tiles-supervisor';
     var el = $(id);
     if (!el) return;
+    var titleEl = $('role-home-title-' + which);
+    if (titleEl) {
+      titleEl.textContent = which === 'manager' && state.user && HR.isSuperAdmin(state.user) ? 'Super Admin' : (which === 'manager' ? 'Manager' : 'Supervisor');
+    }
     var staffGo = which === 'manager'
       ? 'Add or edit people, or mark them Left'
       : 'View people at your outlet';
-    var extra = '<button type="button" class="home-tile" data-act="open-staff"><div class="title">Staff</div><span class="go">' + staffGo + '</span></button>';
+    var approvalGo = which === 'manager' ? 'Set who approves leave at each location' : 'View the line for your outlet';
+    var extra = '<button type="button" class="home-tile" data-act="open-staff"><div class="title">Staff</div><span class="go">' + staffGo + '</span></button>' +
+      '<button type="button" class="home-tile" data-act="open-approval"><div class="title">Approval line</div><span class="go">' + approvalGo + '</span></button>';
     el.innerHTML =
       '<button type="button" class="home-tile" data-act="open-home"><div class="title">Clock in / out</div><span class="go">Use this phone for a shift</span></button>' +
       '<button type="button" class="home-tile" data-act="open-today"><div class="title">Who is in today</div><span class="go">Today\u2019s attendance at your outlets</span></button>' +
@@ -3658,7 +4021,9 @@ var HR_APP = (function () {
       var checked = HR.validateLeaveApplication(app, {
         staff: [{ id: state.user.id, name: state.user.name, outlets: state.user.outlets, role: state.user.role, pin: state.user.id }],
         types: state.config.leaveTypes || HR.DEFAULT_LEAVE_TYPES,
-        applications: leaves
+        applications: leaves,
+        outlets: state.config.outlets || [],
+        approvalHints: state.config.approvalHints || []
       });
       if (!checked.ok) {
         var field = checked.field === 'type' ? 'e-leave-type'
@@ -3672,7 +4037,6 @@ var HR_APP = (function () {
         return;
       }
       var rec = checked.leave;
-      rec.status = HR.LEAVE_PENDING_SUPERVISOR;
       rec.attachments = (state.leaveAttach || []).map(function (a) {
         return {
           attachId: a.attachId,
@@ -3728,7 +4092,7 @@ var HR_APP = (function () {
       var pill = l.status === HR.LEAVE_APPROVED ? 'ok'
         : l.status === HR.LEAVE_REJECTED || l.status === HR.LEAVE_CANCELLED ? 'no' : 'wait';
       var half = l.half ? ' \u00b7 ' + l.half + ' half day' : '';
-      var cancel = mine && l.status === HR.LEAVE_PENDING_SUPERVISOR
+      var cancel = mine && HR.canCancelLeave(l)
         ? '<div><button type="button" class="linkish" data-act="cancel-leave" data-id="' + escapeAttr(l.leaveId) + '">Cancel</button></div>'
         : '';
       var why = l.status === HR.LEAVE_REJECTED
@@ -4055,10 +4419,13 @@ var HR_APP = (function () {
     state.staffPage.outlets = res.outlets || [];
     state.staffPage.canEdit = !!res.canEdit;
     state.staffPage.selfId = res.selfId || '';
+    state.staffPage.isSuperAdmin = !!res.isSuperAdmin;
+    state.staffPage.warnings = res.warnings || [];
+    renderWarningList('staff-warnings', state.staffPage.warnings);
     var hint = $('staff-hint');
     if (hint) {
       hint.textContent = state.staffPage.canEdit
-        ? 'Managers can add or edit people here. There is no delete \u2014 mark someone Left so their attendance and leave history is kept. Each staff member is assigned to one outlet. Changes need internet and show on that person\u2019s phone after the next sync.'
+        ? 'Managers can add or edit people here, and can promote someone to Manager. There is no delete \u2014 mark someone Left so their attendance and leave history is kept. Super Admin records can only be changed by a Super Admin. Changes need internet and show on that person\u2019s phone after the next sync.'
         : 'This list is for your outlet. Only a manager can add or change people.';
     }
     fillStaffFilter();
@@ -4107,11 +4474,12 @@ var HR_APP = (function () {
     var rows = (state.staffPage.list || []).filter(staffMatchesFilter);
     if (!rows.length) { el.innerHTML = '<p class="hint">No staff to show.</p>'; return; }
     el.innerHTML = rows.map(function (s) {
-      var edit = state.staffPage.canEdit
+      var canEditRow = s.canEdit != null ? !!s.canEdit : state.staffPage.canEdit;
+      var edit = canEditRow
         ? '<div class="row-actions"><button type="button" class="btn-secondary" data-act="staff-edit" data-id="' + escapeAttr(s.id) + '">Edit</button></div>'
         : '';
-      return '<div class="staff-row"><div class="name">' + escapeHtml(s.name) + ' \u00b7 ' + escapeHtml(s.id) + '</div>' +
-        '<div class="meta">' + escapeHtml(s.role) + ' \u00b7 ' + escapeHtml(s.outlets || 'All') +
+      return '<div class="staff-row"><div class="name">' + escapeHtml(s.name) + ' \u00b7 ' + escapeHtml(s.id) + roleBadgeHtml(s.role) + '</div>' +
+        '<div class="meta">' + escapeHtml(HR.roleLabel(s.role)) + ' \u00b7 ' + escapeHtml(s.outlets || 'All') +
         ' \u00b7 ' + escapeHtml(HR.regionLabel(s.region)) +
         (s.supervisorOf ? ' \u00b7 Supervisor of ' + escapeHtml(s.supervisorOf) : '') +
         ' \u00b7 ' + escapeHtml(HR.isStaffActive(s) ? 'Active' : 'Left') + '</div>' + edit + '</div>';
@@ -4131,9 +4499,11 @@ var HR_APP = (function () {
     var sel = $('staff-outlet');
     if (!sel) return;
     var role = ($('staff-role') && $('staff-role').value) || 'Staff';
+    var roleCanon = HR.parseRoleChoice(role) || HR.canonRole(role);
     var keep = sel.value;
     var opts = [];
-    if (state.staffPage.canEdit && HR.isAllOutlets(state.user && state.user.outlets) && role === 'Manager') {
+    var editorAll = !!(state.user && (HR.isSuperAdmin(state.user) || HR.isAllOutlets(state.user.outlets)));
+    if (state.staffPage.canEdit && editorAll && (roleCanon === 'Manager' || roleCanon === 'SuperAdmin')) {
       opts.push({ value: 'All', label: 'All outlets' });
     }
     (state.staffPage.outlets || []).forEach(function (o) {
@@ -4175,6 +4545,7 @@ var HR_APP = (function () {
     state.staffPage.editingId = modeName === 'edit' ? String(id || '') : '';
     var rec = staffBeingEdited();
     if (modeName === 'edit' && !rec) { setText('e-staff', 'This person is no longer in the list. Refresh and try again.'); return; }
+    if (modeName === 'edit' && rec && rec.canEdit === false) { setText('e-staff', 'You cannot change this person'); return; }
     var form = $('staff-form');
     if (form) form.hidden = false;
     var title = $('staff-form-title');
@@ -4189,6 +4560,7 @@ var HR_APP = (function () {
       if (idRo) { idRo.hidden = true; idRo.textContent = ''; }
     }
     if ($('staff-name')) $('staff-name').value = rec ? rec.name : '';
+    fillStaffRoleOptions(rec && rec.role);
     if ($('staff-role')) {
       $('staff-role').value = rec ? HR.roleLabel(rec.role) : 'Staff';
       var self = rec && rec.id === state.staffPage.selfId;
@@ -4203,7 +4575,7 @@ var HR_APP = (function () {
     if (activeWrap) activeWrap.hidden = modeName !== 'edit';
     if ($('staff-active')) {
       $('staff-active').value = rec && !HR.isStaffActive(rec) ? HR.STAFF_LEFT : HR.STAFF_ACTIVE;
-      $('staff-active').disabled = !!(rec && rec.id === state.staffPage.selfId);
+      $('staff-active').disabled = false;
     }
     scrollIntoViewSafe(form, 'start', true);
     if (modeName !== 'edit' && idInput && idInput.focus) {
@@ -4273,6 +4645,131 @@ var HR_APP = (function () {
       state.staffPage.saving = false;
       setText('ok-staff', '');
       setText('e-staff-form', shortErr(err));
+    });
+  }
+
+  function roleBadgeHtml(role) {
+    if (HR.canonRole(role) !== 'SuperAdmin') return '';
+    return ' <span class="badge-super-admin">Super Admin</span>';
+  }
+
+  function renderWarningList(id, warnings) {
+    var el = $(id);
+    if (!el) return;
+    if (!warnings || !warnings.length) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    el.innerHTML = warnings.map(function (w) {
+      return '<div class="warn-banner">' + escapeHtml(w.message || w) + '</div>';
+    }).join('');
+  }
+
+  function fillStaffRoleOptions(currentRole) {
+    var sel = $('staff-role');
+    if (!sel) return;
+    var opts = ['Staff', 'Supervisor', 'Manager'];
+    if (HR.isSuperAdmin(state.user) || HR.canonRole(currentRole) === 'SuperAdmin') opts.push('Super Admin');
+    var keep = sel.value;
+    sel.innerHTML = opts.map(function (n) {
+      return '<option value="' + escapeAttr(n) + '">' + escapeHtml(n) + '</option>';
+    }).join('');
+    if (keep && opts.indexOf(keep) >= 0) sel.value = keep;
+  }
+
+  function approverSelectHtml(field, value, choices) {
+    var opts = '<option value="">Not set</option>' + (choices || []).map(function (c) {
+      return '<option value="' + escapeAttr(c.id) + '"' + (c.id === value ? ' selected' : '') + '>' +
+        escapeHtml(c.name) + ' \u00b7 ' + escapeHtml(c.id) + ' \u00b7 ' + escapeHtml(c.role) + '</option>';
+    }).join('');
+    return '<select data-field="' + escapeAttr(field) + '">' + opts + '</select>';
+  }
+
+  function renderApprovalLines() {
+    var el = $('approval-lines');
+    if (!el) return;
+    var page = state.approvalPage || {};
+    var lines = page.lines || [];
+    renderWarningList('approval-warnings', page.warnings || []);
+    if (!lines.length) { el.innerHTML = '<p class="hint">No locations to show.</p>'; return; }
+    el.innerHTML = lines.map(function (l) {
+      var body;
+      if (page.canEdit) {
+        body =
+          '<label>Step 1 (staff leave)</label>' + approverSelectHtml('step1Id', l.step1Id, page.choices) +
+          '<label>Step 2 (manager)</label>' + approverSelectHtml('step2Id', l.step2Id, page.choices) +
+          '<label>Approver for supervisors</label>' + approverSelectHtml('supervisorApproverId', l.supervisorApproverId, page.choices);
+      } else {
+        body =
+          '<div class="approval-readonly' + (l.step1Id && !l.step1Valid ? ' invalid' : '') + '">Step 1: ' + escapeHtml(l.step1Name || 'Not set') + '</div>' +
+          '<div class="approval-readonly' + (l.step2Id && !l.step2Valid ? ' invalid' : '') + '">Step 2: ' + escapeHtml(l.step2Name || 'Not set') + '</div>' +
+          '<div class="approval-readonly' + (l.supervisorApproverId && !l.supervisorApproverValid ? ' invalid' : '') + '">Approver for supervisors: ' + escapeHtml(l.supervisorApproverName || 'Not set') + '</div>';
+      }
+      return '<div class="approval-card" data-location="' + escapeAttr(l.location) + '"><h2>' + escapeHtml(l.location) + '</h2>' + body + '</div>';
+    }).join('');
+    var actions = $('approval-actions');
+    if (actions) {
+      actions.innerHTML = page.canEdit
+        ? '<button type="button" class="btn-primary" data-act="approval-save">Save approval lines</button>'
+        : '';
+    }
+  }
+
+  function loadApprovalLines() {
+    setText('e-approval', '');
+    setText('ok-approval', '');
+    var el = $('approval-lines');
+    if (!state.online) { setText('e-approval', 'Approval lines need internet'); if (el) el.innerHTML = ''; return; }
+    if (el) el.innerHTML = '<p class="hint">Loading\u2026</p>';
+    api('listApprovalLines', authPayload()).then(function (res) {
+      if (!res || !res.ok) { setText('e-approval', (res && res.error) || 'Could not load'); if (el) el.innerHTML = ''; return; }
+      state.approvalPage = {
+        lines: res.lines || [],
+        choices: res.choices || [],
+        canEdit: !!res.canEdit,
+        warnings: res.warnings || [],
+        saving: false
+      };
+      var hint = $('approval-hint');
+      if (hint && !res.canEdit) {
+        hint.textContent = 'This is the approval line for your outlet. Only a manager can change it.';
+      }
+      renderApprovalLines();
+    }).catch(function (err) { setText('e-approval', shortErr(err)); });
+  }
+
+  function saveApprovalLinesForm() {
+    var page = state.approvalPage || {};
+    if (!page.canEdit || page.saving) return;
+    if (!state.online) { setText('e-approval', 'Saving approval lines needs internet'); return; }
+    var cards = document.querySelectorAll('#approval-lines .approval-card');
+    var lines = [];
+    for (var i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      var val = function (field) {
+        var sel = card.querySelector('[data-field="' + field + '"]');
+        return sel ? sel.value : '';
+      };
+      lines.push({
+        location: card.getAttribute('data-location') || '',
+        step1Id: val('step1Id'),
+        step2Id: val('step2Id'),
+        supervisorApproverId: val('supervisorApproverId')
+      });
+    }
+    page.saving = true;
+    setText('e-approval', '');
+    setText('ok-approval', 'Saving\u2026');
+    api('saveApprovalLines', Object.assign({ lines: lines }, authPayload())).then(function (res) {
+      page.saving = false;
+      if (!res || !res.ok) { setText('ok-approval', ''); setText('e-approval', (res && res.error) || 'Could not save'); return; }
+      state.approvalPage.lines = res.lines || [];
+      state.approvalPage.choices = res.choices || [];
+      state.approvalPage.warnings = res.warnings || [];
+      renderApprovalLines();
+      setText('ok-approval', 'Approval lines saved.');
+    }).catch(function (err) {
+      page.saving = false;
+      setText('ok-approval', '');
+      setText('e-approval', shortErr(err));
     });
   }
 

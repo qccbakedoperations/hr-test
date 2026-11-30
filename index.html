@@ -1,0 +1,3105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<title>[TEST] QCC HR</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ea580c">
+<style>
+:root {
+  --bg: #e8edf3;
+  --card: #ffffff;
+  --ink: #1c2330;
+  --muted: #5c6b7a;
+  --line: #d5dde6;
+  --header: #1e3a5f;
+  --header-ink: #f8fafc;
+  --accent: #1d4ed8;
+  --accent-press: #1e40af;
+  --pay: #15803d;
+  --pay-press: #116c34;
+  --danger: #d33;
+  --danger-bg: #fff4f4;
+  --warn: #b45309;
+  --pending: #c2410c;
+  --shadow: 0 1px 3px rgba(16, 24, 40, .12);
+  --radius: 10px;
+  --tap: 56px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0; }
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+button, input, select, textarea { font: inherit; }
+button {
+  touch-action: manipulation;
+  cursor: pointer;
+  border: 0;
+  border-radius: 8px;
+  min-height: var(--tap);
+  padding: 0 16px;
+  font-size: 16px;
+  font-weight: 700;
+}
+button:disabled { opacity: .45; cursor: default; }
+input, select, textarea {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 10px 12px;
+  font-size: 16px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: #fff;
+}
+textarea { min-height: 88px; resize: vertical; }
+label { display: block; font-size: 13px; font-weight: 700; margin: 12px 0 4px; }
+.etext { color: var(--danger); font-size: 13px; margin-top: 4px; min-height: 0; }
+.oktext { color: #15803d; font-size: 13px; font-weight: 700; margin-top: 4px; }
+.hint { color: var(--muted); font-size: 13px; line-height: 1.4; }
+.err { border-color: var(--danger) !important; background: var(--danger-bg); }
+
+#app { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.screen { display: none; flex: 1; min-height: 0; flex-direction: column; }
+.screen.on { display: flex; }
+
+.topbar {
+  flex: 0 0 auto;
+  background: var(--header);
+  color: var(--header-ink);
+  font-size: 14px;
+}
+.topbar-main {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+}
+.idbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 18px;
+  padding: 6px 12px;
+  background: #fef3c7;
+  color: #1c2330;
+  border-bottom: 2px solid #f59e0b;
+  font-size: 15px;
+}
+.id-item { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.id-item i {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: #78350f;
+  margin-right: 6px;
+}
+.id-item b { font-size: 16px; }
+.idmuted { font-weight: 400; color: #78716c; }
+.idclock { margin-left: auto; }
+.topbar .brand { font-weight: 800; letter-spacing: .06em; }
+.topbar .meta { color: #cbd5e1; }
+.topbar .spacer { flex: 1; }
+.topbar button {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 13px;
+  background: #1e293b;
+  color: #fff;
+}
+.topbar button.ghost { background: transparent; color: #cbd5e1; }
+.pending-pill {
+  background: #7c2d12;
+  color: #ffedd5;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-weight: 700;
+  font-size: 13px;
+}
+.pending-pill.ok { background: #14532d; color: #dcfce7; }
+.dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #22c55e; display: inline-block; margin-right: 6px;
+}
+.dot.off { background: #f97316; }
+
+.banner {
+  display: none;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+.banner.on { display: block; }
+.banner.info { background: #ecfdf5; color: #065f46; }
+.banner.warn { background: #fff7ed; color: #9a3412; }
+.banner.bad { background: #fef2f2; color: #b91c1c; }
+
+.center-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow: auto;
+  gap: 12px;
+}
+.login-wrap { justify-content: flex-start; padding-top: 12px; }
+.card {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: var(--shadow);
+  width: 100%;
+  max-width: 480px;
+}
+.card h1 { margin: 0 0 8px; font-size: 24px; text-align: center; }
+.card .actions, .actions { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.row-actions { flex-direction: row; }
+.row-actions button { flex: 1; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:active { background: var(--accent-press); }
+.btn-in { background: var(--pay); color: #fff; font-size: 20px; min-height: 64px; }
+.btn-in:active { background: var(--pay-press); }
+.btn-out { background: var(--pending); color: #fff; font-size: 20px; min-height: 64px; }
+.btn-secondary { background: #d9dee6; color: var(--ink); }
+.btn-danger { background: #fee2e2; color: #991b1b; }
+.linkish {
+  background: none; min-height: 36px; color: var(--accent);
+  font-weight: 700; padding: 0; font-size: 14px;
+}
+.linkish.subtle { color: var(--muted); }
+.login-foot { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 14px; }
+
+.pin-dots { display: flex; justify-content: center; gap: 12px; margin: 16px 0; }
+.pin-dots span {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid #94a3b8; background: transparent;
+}
+.pin-dots span.on { background: var(--header); border-color: var(--header); }
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  max-width: 360px;
+  margin: 0 auto;
+}
+.keypad button {
+  min-height: 68px;
+  font-size: 24px;
+  background: #f1f5f9;
+  color: var(--ink);
+}
+.keypad button:active { background: #dbe4ee; }
+
+.whatsnew {
+  max-width: 420px;
+}
+.whatsnew[hidden] { display: none !important; }
+.whatsnew h2 { margin: 0 0 10px; font-size: 18px; }
+.whatsnew-ver { margin: 0 0 12px; }
+.whatsnew-ver .ver {
+  font-weight: 800;
+  font-size: 13px;
+  color: var(--header);
+  margin-bottom: 4px;
+}
+.whatsnew-ver .now { color: var(--accent); font-weight: 700; }
+.whatsnew-ver ul { margin: 0; padding-left: 18px; }
+.whatsnew-ver li { margin: 0 0 4px; font-size: 14px; line-height: 1.4; }
+
+.page-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+  max-width: 640px;
+  margin: 0 auto;
+  width: 100%;
+}
+.page-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.page-head h1 { margin: 0; font-size: 22px; flex: 1; }
+.page-wrap > h1 { margin: 0 0 6px; font-size: 22px; }
+
+.status-card {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+.status-card .who { font-size: 13px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.status-card .state {
+  font-size: 32px;
+  font-weight: 800;
+  margin: 8px 0 4px;
+}
+.status-card .state.in { color: #15803d; }
+.status-card .state.out { color: #64748b; }
+.status-card .since { color: var(--muted); font-size: 15px; margin-bottom: 14px; }
+.status-card .gps-note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+.home-tiles {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+.home-tile, .quick-links button.home-tile {
+  background: #fff;
+  box-shadow: var(--shadow);
+  border-radius: 12px;
+  min-height: 72px;
+  padding: 14px 16px;
+  text-align: left;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.home-tile .title { font-size: 18px; }
+.home-tile .go { font-size: 13px; font-weight: 600; color: var(--accent); }
+.quick-links { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+
+.balance-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+.bal {
+  background: #fff;
+  border-radius: 10px;
+  padding: 10px 12px;
+  box-shadow: var(--shadow);
+}
+.bal .t { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+.bal .n { font-size: 20px; font-weight: 800; }
+.bal .sub { font-size: 12px; color: var(--muted); }
+
+.form-card { max-width: none; }
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  margin: 14px 0 4px;
+}
+.check-row input { width: auto; min-height: 22px; }
+
+.list-card, .leave-row, .today-row, .staff-row {
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: var(--shadow);
+  margin-bottom: 8px;
+}
+.leave-row .name, .today-row .name, .staff-row .name { font-weight: 800; font-size: 16px; }
+.leave-row .meta, .today-row .meta, .staff-row .meta { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.pill {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 800;
+  margin-top: 6px;
+}
+.pill.wait { background: #ffedd5; color: #9a3412; }
+.pill.ok { background: #dcfce7; color: #166534; }
+.pill.no { background: #fee2e2; color: #991b1b; }
+.pill.in { background: #dcfce7; color: #166534; }
+.pill.out { background: #e2e8f0; color: #334155; }
+.pill.gap { background: #fef3c7; color: #92400e; }
+
+.onpage-confirm {
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 10px 0;
+}
+.onpage-confirm p { margin: 0 0 10px; font-size: 14px; }
+.onpage-confirm[hidden] { display: none !important; }
+
+.report-tabs { display: flex; gap: 8px; margin: 8px 0 12px; }
+.tab-btn {
+  flex: 1;
+  background: #fff;
+  border: 2px solid var(--line);
+  color: var(--ink);
+}
+.tab-btn.on { background: var(--header); color: #fff; border-color: var(--header); }
+.filters label { margin-top: 8px; }
+.table-wrap { overflow: auto; margin-top: 12px; -webkit-overflow-scrolling: touch; }
+table.report {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  font-size: 13px;
+}
+table.report th, table.report td {
+  border-bottom: 1px solid var(--line);
+  padding: 8px 6px;
+  text-align: left;
+  white-space: nowrap;
+}
+table.report th { font-size: 11px; text-transform: uppercase; color: var(--muted); }
+table.report tr.gap { background: #fffbeb; }
+
+.window-guard {
+  position: fixed;
+  inset: 0;
+  z-index: 50000;
+  background: rgba(15, 23, 42, .6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.window-guard[hidden] { display: none !important; }
+
+@media (min-width: 640px) {
+  .home-tiles { grid-template-columns: 1fr 1fr; }
+  .balance-row { grid-template-columns: repeat(4, 1fr); }
+}
+
+body.is-test {
+  --accent: #ea580c;
+  --accent-press: #c2410c;
+  --header: #9a3412;
+}
+body.is-test { padding-top: 32px; box-sizing: border-box; }
+#test-app-bar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 40000;
+  height: 32px;
+  line-height: 32px;
+  background: #ea580c;
+  color: #fff;
+  text-align: center;
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: .04em;
+  pointer-events: none;
+}
+</style>
+</head>
+<body class="is-test">
+<div id="test-app-bar">TEST APP – not for real attendance</div>
+<div id="window-guard" class="window-guard" hidden>
+  <div class="card">
+    <h1>This app is open in another window</h1>
+    <p class="hint">Use only one window at a time so a clock-in is not saved twice.</p>
+    <div class="actions">
+      <button type="button" class="btn-primary" data-act="takeover">Use this window instead</button>
+    </div>
+  </div>
+</div>
+
+<div id="banner" class="banner"></div>
+<div id="app">
+
+  <section id="screen-setup" class="screen">
+    <div class="center-wrap">
+      <form class="card" id="form-setup" autocomplete="off">
+        <h1>Phone setup</h1>
+        <p class="hint">Give this phone a name, for example <b>Aina phone</b>. You only have to do this once. Clock-ins are saved with this name.</p>
+        <div id="setup-url-wrap" style="display:none">
+          <label for="setup-url">Google Sheet link (Apps Script web app URL)</label>
+          <input id="setup-url" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+          <p class="hint">Only change this if the sheet link has moved.</p>
+          <div class="etext" id="e-setup-url"></div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn-secondary" data-act="load-outlets">Load outlets</button>
+        </div>
+        <label for="setup-device">Phone name</label>
+        <input id="setup-device" type="text" maxlength="40" placeholder="e.g. Aina phone" autocomplete="off">
+        <div class="etext" id="e-setup-device"></div>
+        <div class="etext" id="e-setup"></div>
+        <p class="oktext" id="ok-setup"></p>
+        <div class="actions">
+          <button type="submit" class="btn-primary" data-act="save-setup">Save and continue</button>
+          <button type="button" class="btn-secondary" data-act="setup-cancel" id="btn-setup-cancel" style="display:none">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section id="screen-login" class="screen">
+    <div class="topbar" id="topbar-login"></div>
+    <div class="center-wrap login-wrap">
+      <div class="card" style="max-width:420px">
+        <h1 id="login-title">Login</h1>
+        <p class="hint" id="login-prompt" style="text-align:center;margin-top:0">Enter your 5-digit employee ID</p>
+        <div class="pin-dots" id="pin-dots" aria-label="Employee ID">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <p class="oktext" id="ok-login" style="text-align:center;min-height:0"></p>
+        <div class="etext" id="e-login" style="text-align:center;min-height:18px;font-weight:700"></div>
+        <div class="keypad" id="pin-pad">
+          <button type="button" data-act="pin" data-k="1">1</button>
+          <button type="button" data-act="pin" data-k="2">2</button>
+          <button type="button" data-act="pin" data-k="3">3</button>
+          <button type="button" data-act="pin" data-k="4">4</button>
+          <button type="button" data-act="pin" data-k="5">5</button>
+          <button type="button" data-act="pin" data-k="6">6</button>
+          <button type="button" data-act="pin" data-k="7">7</button>
+          <button type="button" data-act="pin" data-k="8">8</button>
+          <button type="button" data-act="pin" data-k="9">9</button>
+          <button type="button" data-act="pin-clear">C</button>
+          <button type="button" data-act="pin" data-k="0">0</button>
+          <button type="button" data-act="pin-del">←</button>
+        </div>
+        <div class="login-foot">
+          <button type="button" class="linkish subtle" data-act="whatsnew-open" id="btn-whatsnew">What&rsquo;s new</button>
+          <button type="button" class="linkish subtle" data-act="refresh-config">Refresh staff list</button>
+          <button type="button" class="linkish subtle" data-act="change-device" id="btn-change-device">Change phone name</button>
+          <button type="button" class="linkish subtle" data-act="unlock-cancel" id="btn-unlock-cancel" style="display:none">Cancel</button>
+        </div>
+      </div>
+      <div class="card whatsnew" id="whatsnew" hidden aria-live="polite">
+        <h2 id="whatsnew-title">What&rsquo;s new in this version</h2>
+        <div class="whatsnew-list" id="whatsnew-list"></div>
+        <button type="button" class="btn-primary" data-act="whatsnew-ok" id="btn-whatsnew-ok">Got it</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-home" class="screen">
+    <div class="topbar" id="topbar-home"></div>
+    <div class="page-wrap">
+      <div class="status-card" id="clock-card"></div>
+      <div class="etext" id="e-home"></div>
+      <p class="oktext" id="ok-home"></p>
+      <div id="home-confirm" class="onpage-confirm" hidden></div>
+      <div class="quick-links" id="home-links"></div>
+    </div>
+  </section>
+
+  <section id="screen-supervisor" class="screen">
+    <div class="topbar" id="topbar-supervisor"></div>
+    <div class="page-wrap">
+      <h1>Supervisor</h1>
+      <p class="hint">You can also clock in on this phone if you are working a shift.</p>
+      <p class="etext" id="e-supervisor"></p>
+      <div class="home-tiles" id="tiles-supervisor"></div>
+    </div>
+  </section>
+
+  <section id="screen-manager" class="screen">
+    <div class="topbar" id="topbar-manager"></div>
+    <div class="page-wrap">
+      <h1>Manager</h1>
+      <p class="hint">You can also clock in on this phone if you are working a shift.</p>
+      <p class="etext" id="e-manager"></p>
+      <div class="home-tiles" id="tiles-manager"></div>
+    </div>
+  </section>
+
+  <section id="screen-leave-apply" class="screen">
+    <div class="topbar" id="topbar-leave-apply"></div>
+    <div class="page-wrap">
+      <div class="page-head">
+        <h1>Apply for leave</h1>
+        <button type="button" class="btn-secondary" data-act="back-home">Back</button>
+      </div>
+      <p class="hint">Your supervisor reviews first, then a manager. You can save this even with no signal; it will be sent later.</p>
+      <div id="leave-balances" class="balance-row"></div>
+      <form class="card form-card" id="form-leave" autocomplete="off">
+        <label for="leave-type">Leave type</label>
+        <select id="leave-type"></select>
+        <div class="etext" id="e-leave-type"></div>
+        <label for="leave-outlet">Outlet</label>
+        <select id="leave-outlet"></select>
+        <div class="etext" id="e-leave-outlet"></div>
+        <label for="leave-start">Start date</label>
+        <input id="leave-start" type="date">
+        <div class="etext" id="e-leave-start"></div>
+        <label for="leave-end">End date</label>
+        <input id="leave-end" type="date">
+        <div class="etext" id="e-leave-end"></div>
+        <label class="check-row" for="leave-half-on"><input id="leave-half-on" type="checkbox"> Half day (one date only)</label>
+        <div id="leave-half-wrap" style="display:none">
+          <label for="leave-half">Which half</label>
+          <select id="leave-half">
+            <option value="AM">Morning (AM)</option>
+            <option value="PM">Afternoon (PM)</option>
+          </select>
+        </div>
+        <label for="leave-reason">Reason (optional, required later if this is rejected)</label>
+        <textarea id="leave-reason" rows="3" maxlength="500"></textarea>
+        <div class="etext" id="e-leave-dates"></div>
+        <div class="etext" id="e-leave"></div>
+        <p class="oktext" id="ok-leave"></p>
+        <div class="actions">
+          <button type="submit" class="btn-primary" data-act="leave-submit">Submit leave</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section id="screen-leave-mine" class="screen">
+    <div class="topbar" id="topbar-leave-mine"></div>
+    <div class="page-wrap">
+      <div class="page-head">
+        <h1>My leave</h1>
+        <button type="button" class="btn-secondary" data-act="back-home">Back</button>
+      </div>
+      <div id="mine-balances" class="balance-row"></div>
+      <p class="etext" id="e-leave-mine"></p>
+      <div id="mine-confirm" class="onpage-confirm" hidden></div>
+      <div id="mine-list"></div>
+    </div>
+  </section>
+
+  <section id="screen-today" class="screen">
+    <div class="topbar" id="topbar-today"></div>
+    <div class="page-wrap">
+      <div class="page-head">
+        <h1>Who is in today</h1>
+        <button type="button" class="btn-secondary" data-act="back-role-home">Back</button>
+      </div>
+      <p class="etext" id="e-today"></p>
+      <div id="today-confirm" class="onpage-confirm" hidden></div>
+      <div id="today-list"></div>
+    </div>
+  </section>
+
+  <section id="screen-pending" class="screen">
+    <div class="topbar" id="topbar-pending"></div>
+    <div class="page-wrap">
+      <div class="page-head">
+        <h1>Leave to review</h1>
+        <button type="button" class="btn-secondary" data-act="back-role-home">Back</button>
+      </div>
+      <p class="etext" id="e-pending"></p>
+      <div id="pending-list"></div>
+    </div>
+  </section>
+
+  <section id="screen-review" class="screen">
+    <div class="topbar" id="topbar-review"></div>
+    <div class="page-wrap">
+      <div class="page-head">
+        <h1>Review leave</h1>
+        <button type="button" class="btn-secondary" data-act="open-pending">Back</button>
+      </div>
+      <div id="review-detail"></div>
+      <label for="review-reason">Reason (required if you reject)</label>
+      <textarea id="review-reason" rows="3" maxlength="500"></textarea>
+      <div class="etext" id="e-review"></div>
+      <p class="oktext" id="ok-review"></p>
+      <div id="review-confirm" class="onpage-confirm" hidden></div>
+      <div class="actions row-actions">
+        <button type="button" class="btn-primary" data-act="review-approve">Approve</button>
+        <button type="button" class="btn-danger" data-act="review-reject">Reject</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-reports" class="screen">
+    <div class="topbar" id="topbar-reports"></div>
+    <div class="page-wrap">
+      <div class="page-head">
+        <h1>Reports</h1>
+        <button type="button" class="btn-secondary" data-act="back-role-home">Back</button>
+      </div>
+      <div class="report-tabs">
+        <button type="button" class="tab-btn on" data-act="report-tab" data-tab="attendance" id="tab-attendance">Attendance</button>
+        <button type="button" class="tab-btn" data-act="report-tab" data-tab="leave" id="tab-leave">Leave</button>
+      </div>
+      <div class="filters">
+        <label for="report-from">From</label>
+        <input id="report-from" type="date">
+        <label for="report-to">To</label>
+        <input id="report-to" type="date">
+        <label for="report-outlet">Outlet</label>
+        <select id="report-outlet"></select>
+        <div class="actions row-actions">
+          <button type="button" class="btn-primary" data-act="report-run">Show</button>
+          <button type="button" class="btn-secondary" data-act="report-csv">Download CSV</button>
+        </div>
+      </div>
+      <p class="etext" id="e-reports"></p>
+      <div id="report-table" class="table-wrap"></div>
+    </div>
+  </section>
+
+  <section id="screen-staff" class="screen">
+    <div class="topbar" id="topbar-staff"></div>
+    <div class="page-wrap">
+      <div class="page-head">
+        <h1>Staff list</h1>
+        <button type="button" class="btn-secondary" data-act="back-role-home">Back</button>
+      </div>
+      <p class="hint">This list comes from the Staff tab in the HR Google Sheet. To add or change people, edit the sheet (after it has been set up).</p>
+      <p class="etext" id="e-staff"></p>
+      <div id="staff-list"></div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/**
+ * Shared HR logic. Plain ES5, no module system.
+ * Used by the Apps Script backend, the web app, and Node tests.
+ * Attaches an HR object to the global scope (this / window / global).
+ */
+var HR = (function () {
+  var PIN_LENGTH = 5;
+  var TZ_OFFSET_MINUTES = 480; // Asia/Kuching / Kuala Lumpur (UTC+8)
+  var TZ_NAME = 'Asia/Kuching';
+  var GAP_MS = 10 * 60 * 1000; // flag device vs server time gaps bigger than this
+  var LONG_SHIFT_MS = 16 * 60 * 60 * 1000;
+  var LOGIN_MAX_FAILS = 5;
+  var LOGIN_LOCK_MS = 5 * 60 * 1000;
+  var MAX_DEVICE_LEN = 40;
+  var ROLE_STAFF_NAME = 'Staff';
+  var SCREEN_FOR_ROLE = { Cashier: 'home', Supervisor: 'supervisor', Manager: 'manager' };
+  var PUNCH_IN = 'In';
+  var PUNCH_OUT = 'Out';
+  var HALF_NONE = '';
+  var HALF_AM = 'AM';
+  var HALF_PM = 'PM';
+  var LEAVE_PENDING_SUPERVISOR = 'pending_supervisor';
+  var LEAVE_PENDING_MANAGER = 'pending_manager';
+  var LEAVE_APPROVED = 'approved';
+  var LEAVE_REJECTED = 'rejected';
+  var LEAVE_CANCELLED = 'cancelled';
+  var REGIONS = ['East', 'West'];
+  var DEFAULT_LEAVE_TYPES = [
+    { name: 'Annual', entitlement: 8, active: true },
+    { name: 'Medical', entitlement: 14, active: true },
+    { name: 'Emergency', entitlement: 2, active: true },
+    { name: 'Unpaid', entitlement: 0, active: true }
+  ];
+
+  var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyvhMDCzjWk1F0kqVbDBuxZR6LPJxXpVlhgoqHQvGSnnaJS_GG3-L9mJCGOXkrSadKn/exec';
+
+  function fail(field, error) {
+    return { ok: false, field: field, error: error };
+  }
+
+  function isTruthyFlag(v) {
+    if (v === true || v === 1) return true;
+    var s = String(v == null ? '' : v).trim().toUpperCase();
+    return s === 'TRUE' || s === 'YES' || s === '1';
+  }
+
+  function isActiveFlag(v) {
+    if (v === false || v === 0) return false;
+    var s = String(v == null ? '' : v).trim().toUpperCase();
+    if (s === '') return true;
+    return !(s === 'FALSE' || s === 'NO' || s === '0');
+  }
+
+  function parseList(s) {
+    return String(s == null ? '' : s)
+      .split(',')
+      .map(function (x) { return x.trim(); })
+      .filter(function (x) { return x.length > 0; });
+  }
+
+  function isAllOutlets(listStr) {
+    var list = parseList(listStr);
+    if (!list.length) return true;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].toLowerCase() === 'all') return true;
+    }
+    return false;
+  }
+
+  function outletsOverlap(a, b) {
+    if (isAllOutlets(a) || isAllOutlets(b)) return true;
+    var la = parseList(a).map(function (x) { return x.toLowerCase(); });
+    var lb = parseList(b).map(function (x) { return x.toLowerCase(); });
+    for (var i = 0; i < la.length; i++) {
+      if (lb.indexOf(la[i]) >= 0) return true;
+    }
+    return false;
+  }
+
+  function outletMatch(listStr, outlet) {
+    if (isAllOutlets(listStr)) return true;
+    var list = parseList(listStr);
+    var target = String(outlet || '').trim().toLowerCase();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].toLowerCase() === target) return true;
+    }
+    return false;
+  }
+
+  function staffAllowedAt(staff, outlet) {
+    return !!(staff && outletMatch(staff.outlets, outlet));
+  }
+
+  function canonRegion(v) {
+    var s = String(v == null ? '' : v).trim().toLowerCase();
+    if (!s) return 'East';
+    if (/^(w|west|west malaysia|peninsular|peninsular malaysia|semenanjung|semenanjung malaysia)$/.test(s)) return 'West';
+    return 'East';
+  }
+
+  function isKnownRegionText(v) {
+    var s = String(v == null ? '' : v).trim().toLowerCase();
+    if (!s) return true;
+    return /^(e|east|east malaysia|sabah|labuan|sabah & labuan|sabah and labuan|w|west|west malaysia|peninsular|peninsular malaysia|semenanjung|semenanjung malaysia)$/.test(s);
+  }
+
+  function regionLabel(r) {
+    return canonRegion(r) === 'West' ? 'West Malaysia' : 'East Malaysia';
+  }
+
+  function normalizePin(v) {
+    var s = String(v == null ? '' : v).trim();
+    if (/^\d+\.0+$/.test(s)) s = s.replace(/\.0+$/, '');
+    s = s.replace(/\D/g, '');
+    if (s.length > 0 && s.length < PIN_LENGTH) {
+      s = (new Array(PIN_LENGTH + 1).join('0') + s).slice(-PIN_LENGTH);
+    }
+    return s;
+  }
+
+  function canonRole(r) {
+    var s = String(r == null ? '' : r).trim().toLowerCase();
+    if (s === 'manager') return 'Manager';
+    if (s === 'supervisor') return 'Supervisor';
+    return 'Cashier';
+  }
+
+  function screenForRole(role) {
+    return SCREEN_FOR_ROLE[canonRole(role)] || 'home';
+  }
+
+  function roleLabel(role) {
+    return canonRole(role) === 'Cashier' ? ROLE_STAFF_NAME : canonRole(role);
+  }
+
+  function parseRoleChoice(r) {
+    var s = String(r == null ? '' : r).trim().toLowerCase();
+    if (s === 'manager') return 'Manager';
+    if (s === 'supervisor') return 'Supervisor';
+    if (s === 'cashier' || s === 'staff') return 'Cashier';
+    return '';
+  }
+
+  function sameStaff(a, b) {
+    if (!a || !b) return false;
+    var aid = normalizePin(a.id || a.pin);
+    var bid = normalizePin(b.id || b.pin);
+    if (aid && bid && aid.length === PIN_LENGTH && aid === bid) return true;
+    var an = String(a.name || '').trim().toLowerCase();
+    var bn = String(b.name || '').trim().toLowerCase();
+    return !!(an && bn && an === bn);
+  }
+
+  function isAllOutletsManager(staff) {
+    return !!(staff && canonRole(staff.role) === 'Manager' && isAllOutlets(staff.outlets));
+  }
+
+  function managerCanSeeStaff(manager, staff) {
+    if (!manager || !staff) return false;
+    if (canonRole(manager.role) !== 'Manager') return false;
+    return outletsOverlap(manager.outlets, staff.outlets);
+  }
+
+  function supervisorOutletOf(staff) {
+    if (!staff) return '';
+    var named = String(staff.supervisorOf || '').trim();
+    if (named) return named;
+    if (canonRole(staff.role) !== 'Supervisor') return '';
+    if (isAllOutlets(staff.outlets)) return '';
+    var list = parseList(staff.outlets);
+    return list.length === 1 ? list[0] : '';
+  }
+
+  /* Malaysia-time dates. Always UTC+8, even if the device clock zone is wrong.
+   * (A staff member can still change the device clock; we still record server time.) */
+  function malaysiaParts(d) {
+    d = d ? new Date(d) : new Date();
+    if (isNaN(d.getTime())) d = new Date();
+    var utc = d.getTime() + d.getTimezoneOffset() * 60000;
+    var local = new Date(utc + TZ_OFFSET_MINUTES * 60000);
+    return {
+      y: local.getFullYear(),
+      m: local.getMonth() + 1,
+      day: local.getDate(),
+      hh: local.getHours(),
+      mm: local.getMinutes(),
+      ss: local.getSeconds()
+    };
+  }
+
+  function pad2(n) { return ('0' + n).slice(-2); }
+
+  function malaysiaDate(d) {
+    var p = malaysiaParts(d);
+    return p.y + '-' + pad2(p.m) + '-' + pad2(p.day);
+  }
+
+  function malaysiaTime(d) {
+    var p = malaysiaParts(d);
+    return pad2(p.hh) + ':' + pad2(p.mm);
+  }
+
+  function malaysiaDateTime(d) {
+    return malaysiaDate(d) + ' ' + malaysiaTime(d);
+  }
+
+  function formatClock(d) {
+    var p = malaysiaParts(d);
+    var h = p.hh % 12;
+    if (h === 0) h = 12;
+    var ampm = p.hh >= 12 ? 'PM' : 'AM';
+    return h + ':' + pad2(p.mm) + ' ' + ampm;
+  }
+
+  function parseIsoOrDate(v) {
+    if (v instanceof Date) return isNaN(v.getTime()) ? null : v;
+    var s = String(v == null ? '' : v).trim();
+    if (!s) return null;
+    var d = new Date(s);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function isYmd(s) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+  }
+
+  function ymdToUtcMs(ymd) {
+    var p = String(ymd).split('-');
+    return Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  }
+
+  function daysInclusive(startYmd, endYmd) {
+    if (!isYmd(startYmd) || !isYmd(endYmd)) return 0;
+    var a = ymdToUtcMs(startYmd);
+    var b = ymdToUtcMs(endYmd);
+    if (b < a) return 0;
+    return Math.round((b - a) / 86400000) + 1;
+  }
+
+  function canonHalf(v) {
+    var s = String(v == null ? '' : v).trim().toUpperCase();
+    if (s === 'AM' || s === 'MORNING') return HALF_AM;
+    if (s === 'PM' || s === 'AFTERNOON' || s === 'EVENING') return HALF_PM;
+    return HALF_NONE;
+  }
+
+  function leaveDays(start, end, half) {
+    var h = canonHalf(half);
+    if (!isYmd(start) || !isYmd(end)) return 0;
+    if (ymdToUtcMs(end) < ymdToUtcMs(start)) return 0;
+    if (h) {
+      if (start !== end) return 0;
+      return 0.5;
+    }
+    return daysInclusive(start, end);
+  }
+
+  // Two leave ranges overlap. AM and PM on the same day do not overlap.
+  function leaveOverlaps(a, b) {
+    if (!a || !b) return false;
+    if (!isYmd(a.start) || !isYmd(a.end) || !isYmd(b.start) || !isYmd(b.end)) return false;
+    if (ymdToUtcMs(a.end) < ymdToUtcMs(b.start) || ymdToUtcMs(b.end) < ymdToUtcMs(a.start)) return false;
+    if (a.start === a.end && b.start === b.end && a.start === b.start) {
+      var ha = canonHalf(a.half);
+      var hb = canonHalf(b.half);
+      if (ha && hb && ha !== hb) return false;
+    }
+    return true;
+  }
+
+  function isOpenLeaveStatus(status) {
+    var s = String(status || '');
+    return s === LEAVE_PENDING_SUPERVISOR || s === LEAVE_PENDING_MANAGER || s === LEAVE_APPROVED;
+  }
+
+  function leaveStatusLabel(status) {
+    var s = String(status || '');
+    if (s === LEAVE_PENDING_SUPERVISOR) return 'Waiting for supervisor';
+    if (s === LEAVE_PENDING_MANAGER) return 'Waiting for manager';
+    if (s === LEAVE_APPROVED) return 'Approved';
+    if (s === LEAVE_REJECTED) return 'Rejected';
+    if (s === LEAVE_CANCELLED) return 'Cancelled';
+    return s || 'Unknown';
+  }
+
+  function yearOfYmd(ymd) {
+    return String(ymd || '').slice(0, 4);
+  }
+
+  function findLeaveType(types, name) {
+    var want = String(name || '').trim().toLowerCase();
+    var list = types || [];
+    for (var i = 0; i < list.length; i++) {
+      if (String(list[i].name || '').trim().toLowerCase() === want) return list[i];
+    }
+    return null;
+  }
+
+  function typeEntitlement(type) {
+    if (!type) return 0;
+    var n = Number(type.entitlement);
+    if (!isFinite(n) || n < 0) return 0;
+    return n;
+  }
+
+  function typeIsUnlimited(type) {
+    return typeEntitlement(type) === 0;
+  }
+
+  function usedLeaveDays(applications, employeeId, typeName, year) {
+    var id = normalizePin(employeeId);
+    var want = String(typeName || '').trim().toLowerCase();
+    var total = 0;
+    (applications || []).forEach(function (a) {
+      if (!a || !isOpenLeaveStatus(a.status)) return;
+      if (normalizePin(a.employeeId || a.id) !== id) return;
+      if (String(a.type || '').trim().toLowerCase() !== want) return;
+      var y = yearOfYmd(a.start);
+      if (year && y !== String(year)) return;
+      total += Number(a.days) || leaveDays(a.start, a.end, a.half);
+    });
+    return total;
+  }
+
+  function leaveBalance(types, applications, employeeId, typeName, year) {
+    var t = findLeaveType(types, typeName);
+    if (!t || !isActiveFlag(t.active)) return { ok: false, error: 'Unknown leave type' };
+    if (typeIsUnlimited(t)) {
+      return { ok: true, unlimited: true, entitlement: 0, used: usedLeaveDays(applications, employeeId, typeName, year), remaining: null };
+    }
+    var ent = typeEntitlement(t);
+    var used = usedLeaveDays(applications, employeeId, typeName, year);
+    return { ok: true, unlimited: false, entitlement: ent, used: used, remaining: Math.round((ent - used) * 10) / 10 };
+  }
+
+  function sha256Hex(str) {
+    var K = [
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x3c6ef372,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ];
+    function rotr(n, x) { return (x >>> n) | (x << (32 - n)); }
+    function utf8(s) {
+      s = String(s);
+      var b = [];
+      for (var i = 0; i < s.length; i++) {
+        var c = s.charCodeAt(i);
+        if (c < 0x80) b.push(c);
+        else if (c < 0x800) b.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));
+        else if (c >= 0xd800 && c <= 0xdbff) {
+          i++;
+          var c2 = 65536 + ((c & 0x3ff) << 10) + (s.charCodeAt(i) & 0x3ff);
+          b.push(0xf0 | (c2 >> 18), 0x80 | ((c2 >> 12) & 0x3f), 0x80 | ((c2 >> 6) & 0x3f), 0x80 | (c2 & 0x3f));
+        } else b.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+      }
+      return b;
+    }
+    var bytes = utf8(str);
+    var bitLen = bytes.length * 8;
+    bytes.push(0x80);
+    while ((bytes.length % 64) !== 56) bytes.push(0);
+    for (var hi = 24; hi >= 0; hi -= 8) bytes.push((Math.floor(bitLen / 4294967296) >>> hi) & 0xff);
+    for (var lo = 24; lo >= 0; lo -= 8) bytes.push((bitLen >>> lo) & 0xff);
+    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var W = new Array(64);
+    for (var off = 0; off < bytes.length; off += 64) {
+      var t;
+      for (t = 0; t < 16; t++) {
+        var j = off + t * 4;
+        W[t] = ((bytes[j] << 24) | (bytes[j + 1] << 16) | (bytes[j + 2] << 8) | bytes[j + 3]) >>> 0;
+      }
+      for (t = 16; t < 64; t++) {
+        var s0 = rotr(7, W[t - 15]) ^ rotr(18, W[t - 15]) ^ (W[t - 15] >>> 3);
+        var s1 = rotr(17, W[t - 2]) ^ rotr(19, W[t - 2]) ^ (W[t - 2] >>> 10);
+        W[t] = (W[t - 16] + s0 + W[t - 7] + s1) >>> 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (t = 0; t < 64; t++) {
+        var S1 = rotr(6, e) ^ rotr(11, e) ^ rotr(25, e);
+        var ch = (e & f) ^ (~e & g);
+        var temp1 = (h + S1 + ch + K[t] + W[t]) >>> 0;
+        var S0 = rotr(2, a) ^ rotr(13, a) ^ rotr(22, a);
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var temp2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + temp1) >>> 0;
+        d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+      }
+      H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0;
+      H[3] = (H[3] + d) >>> 0; H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0;
+      H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+    }
+    var hex = '';
+    for (var i = 0; i < 8; i++) hex += ('00000000' + H[i].toString(16)).slice(-8);
+    return hex;
+  }
+
+  function hashPin(pin, salt) {
+    return sha256Hex(String(salt || '') + String(pin || ''));
+  }
+
+  function cleanStaffPins(list) {
+    var out = [];
+    (list || []).forEach(function (s) {
+      var copy = {};
+      Object.keys(s).forEach(function (k) { copy[k] = s[k]; });
+      var pin = normalizePin(copy.id || copy.pin);
+      var problem = '';
+      if (!pin) problem = 'No ID';
+      else if (pin.length !== PIN_LENGTH) problem = 'ID must be 5 digits';
+      else {
+        for (var i = 0; i < out.length; i++) {
+          if (out[i].id === pin && outletsOverlap(out[i].outlets, copy.outlets)) {
+            problem = 'Duplicate ID';
+            break;
+          }
+        }
+      }
+      copy.id = problem ? '' : pin;
+      copy.pin = copy.id;
+      copy.problem = problem;
+      out.push(copy);
+    });
+    return out;
+  }
+
+  function hasStaffRows(staffList) {
+    for (var i = 0; i < (staffList || []).length; i++) {
+      var s = staffList[i];
+      if (s && String(s.name || '').trim() && canonRole(s.role) === 'Cashier') return true;
+    }
+    return false;
+  }
+
+  /**
+   * Offline staff login against the hashed list cached on the device.
+   * Staff list items have pinHash (never a plain ID). Managers and
+   * supervisors are not in that list. Personal phones are not locked
+   * to one outlet at login.
+   */
+  function checkStaffLogin(pin, staffList, salt) {
+    var p = String(pin == null ? '' : pin).trim();
+    if (!/^\d{5}$/.test(p)) return { ok: false, reason: 'wrong' };
+    if (!salt) return { ok: false, reason: 'wrong' };
+    var hash = hashPin(p, salt);
+    var list = staffList || [];
+    for (var i = 0; i < list.length; i++) {
+      var s = list[i];
+      if (!s || !String(s.name || '').trim()) continue;
+      if (String(s.pinHash || '').toLowerCase() !== hash) continue;
+      if (canonRole(s.role) !== 'Cashier') continue;
+      return {
+        ok: true,
+        source: 'staff',
+        name: String(s.name).trim(),
+        id: p,
+        role: 'Cashier',
+        screen: 'home',
+        outlets: s.outlets,
+        region: canonRegion(s.region)
+      };
+    }
+    return { ok: false, reason: 'wrong' };
+  }
+
+  function loginErrorText(reason) {
+    if (reason === 'outlet') return 'Not assigned to this outlet';
+    if (reason === 'offline-manager') return 'Manager login needs internet';
+    if (reason === 'offline-supervisor') return 'Supervisor login needs internet';
+    if (reason === 'locked') return 'Too many tries. Try again in 5 minutes.';
+    return 'Wrong code';
+  }
+
+  function publicStaffView(list) {
+    return (list || []).map(function (s) {
+      return {
+        name: s.name,
+        pinHash: s.pinHash || '',
+        outlets: s.outlets,
+        role: canonRole(s.role),
+        region: canonRegion(s.region)
+      };
+    }).filter(function (s) { return String(s.name || '').trim(); });
+  }
+
+  function cleanDeviceName(v) {
+    return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, MAX_DEVICE_LEN);
+  }
+
+  function newId(prefix) {
+    var rand = '';
+    try {
+      if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+        var buf = new Uint8Array(8);
+        crypto.getRandomValues(buf);
+        for (var i = 0; i < buf.length; i++) {
+          rand += ('0' + buf[i].toString(16)).slice(-2);
+        }
+      }
+    } catch (e) { rand = ''; }
+    if (!rand) rand = Math.random().toString(16).slice(2) + Math.random().toString(16).slice(2);
+    return String(prefix || 'id') + '_' + Date.now().toString(36) + '_' + rand.slice(0, 16);
+  }
+
+  function newPunchId() { return newId('p'); }
+  function newLeaveId() { return newId('l'); }
+
+  function canonPunchType(v) {
+    var s = String(v == null ? '' : v).trim().toLowerCase();
+    if (s === 'in' || s === 'clockin' || s === 'clock-in' || s === 'clock in') return PUNCH_IN;
+    if (s === 'out' || s === 'clockout' || s === 'clock-out' || s === 'clock out') return PUNCH_OUT;
+    return '';
+  }
+
+  function punchesForEmployee(punches, employeeId) {
+    var id = normalizePin(employeeId);
+    return (punches || []).filter(function (p) {
+      return p && normalizePin(p.employeeId) === id;
+    }).slice().sort(function (a, b) {
+      var ta = parseIsoOrDate(a.deviceAt);
+      var tb = parseIsoOrDate(b.deviceAt);
+      var ma = ta ? ta.getTime() : 0;
+      var mb = tb ? tb.getTime() : 0;
+      return ma - mb;
+    });
+  }
+
+  /**
+   * The open shift is the latest In that has no later Out for that person.
+   * Overnight clock-out still closes that In (same work date).
+   */
+  function openShift(punches, employeeId) {
+    var list = punchesForEmployee(punches, employeeId);
+    var open = null;
+    for (var i = 0; i < list.length; i++) {
+      var t = canonPunchType(list[i].type);
+      if (t === PUNCH_IN) open = list[i];
+      else if (t === PUNCH_OUT) open = null;
+    }
+    return open;
+  }
+
+  function gapMs(deviceAt, receivedAt) {
+    var a = parseIsoOrDate(deviceAt);
+    var b = parseIsoOrDate(receivedAt);
+    if (!a || !b) return 0;
+    return Math.abs(b.getTime() - a.getTime());
+  }
+
+  function gapFlag(deviceAt, receivedAt, thresholdMs) {
+    var lim = thresholdMs == null ? GAP_MS : thresholdMs;
+    return gapMs(deviceAt, receivedAt) > lim;
+  }
+
+  function shiftLengthMs(clockIn, clockOut) {
+    var a = parseIsoOrDate(clockIn);
+    var b = parseIsoOrDate(clockOut);
+    if (!a || !b) return 0;
+    return Math.max(0, b.getTime() - a.getTime());
+  }
+
+  function hoursBetween(a, b) {
+    var ms = shiftLengthMs(a, b);
+    return Math.round((ms / 3600000) * 100) / 100;
+  }
+
+  function validatePunch(punch, ctx) {
+    ctx = ctx || {};
+    if (!punch || typeof punch !== 'object') return fail('punch', 'Missing punch');
+    var punchId = String(punch.punchId || '').trim();
+    if (!punchId) return fail('punchId', 'Missing punch ID');
+    var employeeId = normalizePin(punch.employeeId);
+    if (!/^\d{5}$/.test(employeeId)) return fail('employeeId', 'Missing employee ID');
+    var name = String(punch.name || '').trim();
+    if (!name) return fail('name', 'Missing name');
+    var outlet = String(punch.outlet || '').trim();
+    if (!outlet) return fail('outlet', 'Missing outlet');
+    var type = canonPunchType(punch.type);
+    if (!type) return fail('type', 'Clock in or clock out is missing');
+    var deviceAt = parseIsoOrDate(punch.deviceAt);
+    if (!deviceAt) return fail('deviceAt', 'Missing clock time');
+    var device = cleanDeviceName(punch.device);
+    if (!device) return fail('device', 'Missing device name');
+
+    var staff = ctx.staff || [];
+    var person = null;
+    for (var i = 0; i < staff.length; i++) {
+      if (normalizePin(staff[i].id || staff[i].pin) === employeeId) { person = staff[i]; break; }
+    }
+    if (ctx.staff && ctx.staff.length && !person) return fail('employeeId', 'Unknown employee ID');
+    if (person && String(person.name || '').trim() && String(person.name).trim().toLowerCase() !== name.toLowerCase()) {
+      return fail('name', 'Name does not match this ID');
+    }
+    if (person && !staffAllowedAt(person, outlet)) return fail('outlet', 'Not assigned to this outlet');
+    if (ctx.outlets && ctx.outlets.length) {
+      var known = false;
+      for (var o = 0; o < ctx.outlets.length; o++) {
+        var on = String((ctx.outlets[o] && (ctx.outlets[o].name || ctx.outlets[o])) || '').trim();
+        if (on.toLowerCase() === outlet.toLowerCase()) { known = true; break; }
+      }
+      if (!known) return fail('outlet', 'Unknown outlet');
+    }
+
+    var existing = ctx.punches || [];
+    for (var d = 0; d < existing.length; d++) {
+      if (String(existing[d].punchId || '').trim() === punchId) {
+        return { ok: true, duplicate: true, punch: existing[d] };
+      }
+    }
+
+    var open = openShift(existing, employeeId);
+    if (type === PUNCH_IN && open) {
+      return fail('type', 'Already clocked in. Clock out first.');
+    }
+    if (type === PUNCH_OUT && !open) {
+      return fail('type', 'Not clocked in');
+    }
+
+    var workDate = type === PUNCH_OUT && open
+      ? String(open.workDate || malaysiaDate(open.deviceAt))
+      : malaysiaDate(deviceAt);
+    var receivedAt = parseIsoOrDate(punch.receivedAt);
+    var flagged = receivedAt ? gapFlag(deviceAt, receivedAt) : false;
+    var longShift = false;
+    if (type === PUNCH_OUT && open) {
+      longShift = shiftLengthMs(open.deviceAt, deviceAt) > LONG_SHIFT_MS;
+    }
+
+    return {
+      ok: true,
+      punch: {
+        punchId: punchId,
+        employeeId: employeeId,
+        name: person ? String(person.name).trim() : name,
+        outlet: outlet,
+        device: device,
+        type: type,
+        workDate: workDate,
+        deviceAt: deviceAt.toISOString(),
+        receivedAt: receivedAt ? receivedAt.toISOString() : '',
+        gapFlag: flagged,
+        gapSeconds: receivedAt ? Math.round(gapMs(deviceAt, receivedAt) / 1000) : 0,
+        longShift: longShift,
+        lat: punch.lat == null || punch.lat === '' ? '' : Number(punch.lat),
+        lng: punch.lng == null || punch.lng === '' ? '' : Number(punch.lng),
+        accuracy: punch.accuracy == null || punch.accuracy === '' ? '' : Number(punch.accuracy),
+        remark: String(punch.remark || '').trim().slice(0, 200)
+      }
+    };
+  }
+
+  function validateLeaveApplication(app, ctx) {
+    ctx = ctx || {};
+    if (!app || typeof app !== 'object') return fail('leave', 'Missing leave application');
+    var leaveId = String(app.leaveId || '').trim();
+    if (!leaveId) return fail('leaveId', 'Missing leave ID');
+    var employeeId = normalizePin(app.employeeId);
+    if (!/^\d{5}$/.test(employeeId)) return fail('employeeId', 'Missing employee ID');
+    var name = String(app.name || '').trim();
+    if (!name) return fail('name', 'Missing name');
+    var outlet = String(app.outlet || '').trim();
+    if (!outlet) return fail('outlet', 'Missing outlet');
+    var typeName = String(app.type || '').trim();
+    if (!typeName) return fail('type', 'Pick a leave type');
+    var start = String(app.start || '').trim();
+    var end = String(app.end || '').trim();
+    if (!isYmd(start)) return fail('start', 'Pick a start date');
+    if (!isYmd(end)) return fail('end', 'Pick an end date');
+    if (ymdToUtcMs(end) < ymdToUtcMs(start)) return fail('end', 'End date is before the start date');
+    var half = canonHalf(app.half);
+    if (half && start !== end) return fail('half', 'A half day must be a single date');
+    var days = leaveDays(start, end, half);
+    if (!days) return fail('days', 'Leave days are not valid');
+
+    var types = ctx.types || DEFAULT_LEAVE_TYPES;
+    var t = findLeaveType(types, typeName);
+    if (!t || !isActiveFlag(t.active)) return fail('type', 'Unknown leave type');
+    typeName = String(t.name).trim();
+
+    var staff = ctx.staff || [];
+    var person = null;
+    for (var i = 0; i < staff.length; i++) {
+      if (normalizePin(staff[i].id || staff[i].pin) === employeeId) { person = staff[i]; break; }
+    }
+    if (ctx.staff && ctx.staff.length && !person) return fail('employeeId', 'Unknown employee ID');
+    if (person && !staffAllowedAt(person, outlet)) return fail('outlet', 'Not assigned to this outlet');
+
+    var existing = ctx.applications || [];
+    for (var d = 0; d < existing.length; d++) {
+      if (String(existing[d].leaveId || '').trim() === leaveId) {
+        return { ok: true, duplicate: true, leave: existing[d] };
+      }
+    }
+
+    var overlap = null;
+    for (var o = 0; o < existing.length; o++) {
+      var other = existing[o];
+      if (!other || !isOpenLeaveStatus(other.status)) continue;
+      if (normalizePin(other.employeeId) !== employeeId) continue;
+      if (leaveOverlaps({ start: start, end: end, half: half }, other)) {
+        overlap = other;
+        break;
+      }
+    }
+    if (overlap) return fail('dates', 'This overlaps leave that is already pending or approved');
+
+    var year = yearOfYmd(start);
+    var bal = leaveBalance(types, existing, employeeId, typeName, year);
+    if (!bal.ok) return fail('type', bal.error);
+    if (!bal.unlimited && days > bal.remaining + 1e-9) {
+      return fail('days', 'Not enough leave balance (' + bal.remaining + ' day(s) left this year)');
+    }
+
+    var deviceAt = parseIsoOrDate(app.deviceAt) || new Date();
+    var receivedAt = parseIsoOrDate(app.receivedAt);
+    return {
+      ok: true,
+      leave: {
+        leaveId: leaveId,
+        employeeId: employeeId,
+        name: person ? String(person.name).trim() : name,
+        outlet: outlet,
+        type: typeName,
+        start: start,
+        end: end,
+        half: half,
+        days: days,
+        reason: String(app.reason || '').trim().slice(0, 500),
+        status: LEAVE_PENDING_SUPERVISOR,
+        device: cleanDeviceName(app.device),
+        deviceAt: deviceAt.toISOString(),
+        receivedAt: receivedAt ? receivedAt.toISOString() : '',
+        gapFlag: receivedAt ? gapFlag(deviceAt, receivedAt) : false
+      }
+    };
+  }
+
+  function canSeeOutlet(viewer, outlet) {
+    if (!viewer) return false;
+    var role = canonRole(viewer.role);
+    if (role === 'Manager') return outletMatch(viewer.outlets, outlet);
+    if (role === 'Supervisor') {
+      var so = supervisorOutletOf(viewer);
+      if (so) return String(so).trim().toLowerCase() === String(outlet || '').trim().toLowerCase();
+      return outletMatch(viewer.outlets, outlet);
+    }
+    return false;
+  }
+
+  function canDoSupervisorStep(viewer, leave) {
+    if (!viewer || !leave) return false;
+    var role = canonRole(viewer.role);
+    if (role !== 'Supervisor' && role !== 'Manager') return false;
+    return canSeeOutlet(viewer, leave.outlet);
+  }
+
+  function canDoManagerStep(viewer, leave) {
+    if (!viewer || !leave) return false;
+    if (canonRole(viewer.role) !== 'Manager') return false;
+    return canSeeOutlet(viewer, leave.outlet);
+  }
+
+  function validateLeaveReview(leave, reviewer, decision, reason) {
+    if (!leave) return fail('leave', 'Leave application not found');
+    var dec = String(decision || '').trim().toLowerCase();
+    if (dec !== 'approve' && dec !== 'reject') return fail('decision', 'Approve or reject');
+    var why = String(reason || '').trim();
+    if (dec === 'reject' && !why) return fail('reason', 'Give a reason for rejecting');
+    if (leave.status === LEAVE_PENDING_SUPERVISOR) {
+      if (!canDoSupervisorStep(reviewer, leave)) return fail('role', 'You cannot review this leave');
+      return {
+        ok: true,
+        nextStatus: dec === 'approve' ? LEAVE_PENDING_MANAGER : LEAVE_REJECTED,
+        step: 'supervisor'
+      };
+    }
+    if (leave.status === LEAVE_PENDING_MANAGER) {
+      if (!canDoManagerStep(reviewer, leave)) return fail('role', 'A manager needs to review this leave');
+      return {
+        ok: true,
+        nextStatus: dec === 'approve' ? LEAVE_APPROVED : LEAVE_REJECTED,
+        step: 'manager'
+      };
+    }
+    return fail('status', 'This leave is no longer waiting for a review');
+  }
+
+  function csvEscape(v) {
+    var s = v == null ? '' : String(v);
+    if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  function toCsv(headers, rows) {
+    var lines = [headers.map(csvEscape).join(',')];
+    (rows || []).forEach(function (row) {
+      var cells = headers.map(function (h, i) {
+        if (Array.isArray(row)) return csvEscape(row[i]);
+        return csvEscape(row[h]);
+      });
+      lines.push(cells.join(','));
+    });
+    return lines.join('\n') + '\n';
+  }
+
+  function attendanceReportRows(punches, opts) {
+    opts = opts || {};
+    var from = opts.from;
+    var to = opts.to;
+    var outlet = String(opts.outlet || '').trim().toLowerCase();
+    var out = [];
+    (punches || []).forEach(function (p) {
+      if (!p) return;
+      var wd = String(p.workDate || malaysiaDate(p.deviceAt));
+      if (from && wd < from) return;
+      if (to && wd > to) return;
+      if (outlet && String(p.outlet || '').trim().toLowerCase() !== outlet) return;
+      out.push(p);
+    });
+    out.sort(function (a, b) {
+      var c = String(a.workDate || '').localeCompare(String(b.workDate || ''));
+      if (c) return c;
+      return String(a.deviceAt || '').localeCompare(String(b.deviceAt || ''));
+    });
+    return out;
+  }
+
+  function pairShifts(punches) {
+    var byEmp = {};
+    (punches || []).forEach(function (p) {
+      var id = normalizePin(p.employeeId);
+      if (!byEmp[id]) byEmp[id] = [];
+      byEmp[id].push(p);
+    });
+    var shifts = [];
+    Object.keys(byEmp).forEach(function (id) {
+      var list = byEmp[id].slice().sort(function (a, b) {
+        return String(a.deviceAt || '').localeCompare(String(b.deviceAt || ''));
+      });
+      var open = null;
+      list.forEach(function (p) {
+        var t = canonPunchType(p.type);
+        if (t === PUNCH_IN) open = p;
+        else if (t === PUNCH_OUT) {
+          shifts.push({
+            employeeId: id,
+            name: p.name || (open && open.name) || '',
+            outlet: (open && open.outlet) || p.outlet,
+            workDate: (open && open.workDate) || p.workDate,
+            clockIn: open ? open.deviceAt : '',
+            clockOut: p.deviceAt,
+            hours: open ? hoursBetween(open.deviceAt, p.deviceAt) : '',
+            open: false,
+            gapFlag: !!(p.gapFlag || (open && open.gapFlag)),
+            longShift: !!(p.longShift || (open && shiftLengthMs(open.deviceAt, p.deviceAt) > LONG_SHIFT_MS))
+          });
+          open = null;
+        }
+      });
+      if (open) {
+        shifts.push({
+          employeeId: id,
+          name: open.name || '',
+          outlet: open.outlet,
+          workDate: open.workDate,
+          clockIn: open.deviceAt,
+          clockOut: '',
+          hours: '',
+          open: true,
+          gapFlag: !!open.gapFlag,
+          longShift: false
+        });
+      }
+    });
+    return shifts;
+  }
+
+  function resolveApiUrl(saved) {
+    var raw = String(saved == null ? '' : saved).trim();
+    if (!raw) raw = DEFAULT_API_URL;
+    return raw.replace(/\/+$/, '');
+  }
+
+  function isApiUrlUnset(url) {
+    var u = String(url || '').trim();
+    if (!u) return true;
+    var realTok = ['__', 'HR_API_URL', '__'].join('');
+    var testTok = ['__', 'TEST_API_URL', '__'].join('');
+    return u.indexOf(realTok) >= 0 || u.indexOf(testTok) >= 0;
+  }
+
+  var APP_VERSION = 1;
+  var RELEASE_NOTES = [
+    {
+      version: 1,
+      date: '2026-11-30',
+      notes: [
+        'Clock in and out from your own phone, even with no signal. The punch is saved on the phone and sent when internet is back.',
+        'Apply for Annual, Medical, Emergency or Unpaid leave, including half days. Your supervisor reviews first, then a manager.',
+        'Supervisors and managers can see who is in today, review leave, and export attendance or leave as a CSV file.'
+      ]
+    }
+  ];
+  var NOTES_BASELINE_VERSION = 0;
+  var LS_SEEN_NOTES = 'hr_test_seen_notes_version';
+  var LS_APP_UPDATED = 'hr_test_app_updated';
+  var APP_UPDATED_NOTE = 'App updated to the latest version.';
+  var NOTES_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  function parseSeenVersion(raw) {
+    var t = String(raw == null ? '' : raw).trim();
+    if (!/^\d{1,4}$/.test(t)) return null;
+    return parseInt(t, 10);
+  }
+
+  function seenNotesAtBoot(ctx) {
+    ctx = ctx || {};
+    var current = Number(ctx.current) || APP_VERSION;
+    var stored = parseSeenVersion(ctx.raw);
+    if (stored != null) return { seen: Math.min(stored, current), fresh: false, store: stored > current ? current : null };
+    if (ctx.hasSetup) return { seen: Math.min(NOTES_BASELINE_VERSION, current), fresh: false, store: null };
+    return { seen: current, fresh: true, store: current };
+  }
+
+  function sortNotesNewestFirst(list) {
+    return (list || []).filter(function (n) { return n && isFinite(Number(n.version)); })
+      .slice().sort(function (a, b) { return Number(b.version) - Number(a.version); });
+  }
+
+  function unseenReleaseNotes(seen, current, list) {
+    var from = Number(seen);
+    if (!isFinite(from)) from = NOTES_BASELINE_VERSION;
+    var to = current == null ? APP_VERSION : Number(current);
+    return sortNotesNewestFirst(list || RELEASE_NOTES).filter(function (n) {
+      var v = Number(n.version);
+      return v > from && v <= to;
+    });
+  }
+
+  function recentReleaseNotes(current, list, count) {
+    var to = current == null ? APP_VERSION : Number(current);
+    var n = count == null ? 3 : count;
+    return sortNotesNewestFirst(list || RELEASE_NOTES).filter(function (note) {
+      return Number(note.version) <= to;
+    }).slice(0, n);
+  }
+
+  function formatNotesDate(ymd) {
+    if (!isYmd(ymd)) return '';
+    var p = ymd.split('-');
+    var mon = NOTES_MONTHS[Number(p[1]) - 1] || p[1];
+    return Number(p[2]) + ' ' + mon + ' ' + p[0];
+  }
+
+  var api = {
+    PIN_LENGTH: PIN_LENGTH,
+    TZ_OFFSET_MINUTES: TZ_OFFSET_MINUTES,
+    TZ_NAME: TZ_NAME,
+    GAP_MS: GAP_MS,
+    LONG_SHIFT_MS: LONG_SHIFT_MS,
+    LOGIN_MAX_FAILS: LOGIN_MAX_FAILS,
+    LOGIN_LOCK_MS: LOGIN_LOCK_MS,
+    ROLE_STAFF_NAME: ROLE_STAFF_NAME,
+    PUNCH_IN: PUNCH_IN,
+    PUNCH_OUT: PUNCH_OUT,
+    HALF_AM: HALF_AM,
+    HALF_PM: HALF_PM,
+    LEAVE_PENDING_SUPERVISOR: LEAVE_PENDING_SUPERVISOR,
+    LEAVE_PENDING_MANAGER: LEAVE_PENDING_MANAGER,
+    LEAVE_APPROVED: LEAVE_APPROVED,
+    LEAVE_REJECTED: LEAVE_REJECTED,
+    LEAVE_CANCELLED: LEAVE_CANCELLED,
+    REGIONS: REGIONS,
+    DEFAULT_LEAVE_TYPES: DEFAULT_LEAVE_TYPES,
+    DEFAULT_API_URL: DEFAULT_API_URL,
+    APP_VERSION: APP_VERSION,
+    RELEASE_NOTES: RELEASE_NOTES,
+    NOTES_BASELINE_VERSION: NOTES_BASELINE_VERSION,
+    LS_SEEN_NOTES: LS_SEEN_NOTES,
+    LS_APP_UPDATED: LS_APP_UPDATED,
+    APP_UPDATED_NOTE: APP_UPDATED_NOTE,
+    fail: fail,
+    isTruthyFlag: isTruthyFlag,
+    isActiveFlag: isActiveFlag,
+    parseList: parseList,
+    isAllOutlets: isAllOutlets,
+    outletsOverlap: outletsOverlap,
+    outletMatch: outletMatch,
+    staffAllowedAt: staffAllowedAt,
+    canonRegion: canonRegion,
+    isKnownRegionText: isKnownRegionText,
+    regionLabel: regionLabel,
+    normalizePin: normalizePin,
+    canonRole: canonRole,
+    screenForRole: screenForRole,
+    roleLabel: roleLabel,
+    parseRoleChoice: parseRoleChoice,
+    sameStaff: sameStaff,
+    isAllOutletsManager: isAllOutletsManager,
+    managerCanSeeStaff: managerCanSeeStaff,
+    supervisorOutletOf: supervisorOutletOf,
+    malaysiaDate: malaysiaDate,
+    malaysiaTime: malaysiaTime,
+    malaysiaDateTime: malaysiaDateTime,
+    formatClock: formatClock,
+    parseIsoOrDate: parseIsoOrDate,
+    isYmd: isYmd,
+    daysInclusive: daysInclusive,
+    canonHalf: canonHalf,
+    leaveDays: leaveDays,
+    leaveOverlaps: leaveOverlaps,
+    isOpenLeaveStatus: isOpenLeaveStatus,
+    leaveStatusLabel: leaveStatusLabel,
+    yearOfYmd: yearOfYmd,
+    findLeaveType: findLeaveType,
+    typeEntitlement: typeEntitlement,
+    typeIsUnlimited: typeIsUnlimited,
+    usedLeaveDays: usedLeaveDays,
+    leaveBalance: leaveBalance,
+    sha256Hex: sha256Hex,
+    hashPin: hashPin,
+    cleanStaffPins: cleanStaffPins,
+    hasStaffRows: hasStaffRows,
+    checkStaffLogin: checkStaffLogin,
+    loginErrorText: loginErrorText,
+    publicStaffView: publicStaffView,
+    cleanDeviceName: cleanDeviceName,
+    newId: newId,
+    newPunchId: newPunchId,
+    newLeaveId: newLeaveId,
+    canonPunchType: canonPunchType,
+    punchesForEmployee: punchesForEmployee,
+    openShift: openShift,
+    gapMs: gapMs,
+    gapFlag: gapFlag,
+    shiftLengthMs: shiftLengthMs,
+    hoursBetween: hoursBetween,
+    validatePunch: validatePunch,
+    validateLeaveApplication: validateLeaveApplication,
+    canSeeOutlet: canSeeOutlet,
+    canDoSupervisorStep: canDoSupervisorStep,
+    canDoManagerStep: canDoManagerStep,
+    validateLeaveReview: validateLeaveReview,
+    csvEscape: csvEscape,
+    toCsv: toCsv,
+    attendanceReportRows: attendanceReportRows,
+    pairShifts: pairShifts,
+    resolveApiUrl: resolveApiUrl,
+    isApiUrlUnset: isApiUrlUnset,
+    seenNotesAtBoot: seenNotesAtBoot,
+    unseenReleaseNotes: unseenReleaseNotes,
+    recentReleaseNotes: recentReleaseNotes,
+    formatNotesDate: formatNotesDate
+  };
+
+  return api;
+})();
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = HR;
+}
+
+
+/**
+ * QCC HR web app. Plain ES5. Booted by POS_APP-style HR_APP.boot({ mode }).
+ */
+var HR_APP = (function () {
+  var LS_URL = 'hr_test_api_url';
+  var LS_DEVICE = 'hr_test_device';
+  var LS_DEVICE_ID = 'hr_test_device_id';
+  var LS_CONFIG = 'hr_test_config';
+  var LS_FAILS = 'hr_test_login_fails';
+  var DB_NAME = 'hr-test-db';
+  var DB_VERSION = 1;
+  var LS_QUEUE = 'hr_test_queue';
+  var ACTIVE_LOCK_NAME = 'qcc-hr-test-active';
+  var ACTIVE_CHANNEL_NAME = 'qcc-hr-test';
+  var LS_ACTIVE_WINDOW = 'hr_test_active_window';
+  var LS_ACTIVE_YIELD = 'hr_test_active_yield';
+  var LS_ACTIVE_HOLD = 'hr_test_active_hold';
+
+  var mode = 'standalone';
+  var db = null;
+  var clockTimer = null;
+  var guard = { blocked: false, held: false, channel: null };
+  var state = {
+    screen: 'setup',
+    pin: '',
+    user: null,
+    device: '',
+    deviceId: '',
+    apiUrl: '',
+    config: { outlets: [], staff: [], leaveTypes: [], pinSalt: '', fetchedAt: null },
+    online: typeof navigator === 'undefined' ? true : navigator.onLine,
+    pendingCount: 0,
+    syncing: false,
+    whatsnew: null,
+    notesSeen: null,
+    review: null,
+    reportTab: 'attendance',
+    report: null,
+    confirm: null,
+    unlock: false,
+    loginPurpose: 'session'
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function pad(n) { return ('0' + n).slice(-2); }
+  function escapeAttr(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function escapeHtml(s) { return escapeAttr(s).replace(/'/g, '&#39;'); }
+  function setText(id, t) { var el = $(id); if (el) el.textContent = t || ''; }
+  function show(el, on) { if (el) el.hidden = !on; }
+
+  function boot(opts) {
+    opts = opts || {};
+    mode = opts.mode || 'standalone';
+    state.apiUrl = localStorage.getItem(LS_URL) || '';
+    state.device = localStorage.getItem(LS_DEVICE) || '';
+    state.deviceId = localStorage.getItem(LS_DEVICE_ID) || '';
+    ensureDeviceId();
+    initNotesSeen();
+    window.addEventListener('online', function () { state.online = true; renderChrome(); syncPending(); });
+    window.addEventListener('offline', function () { state.online = false; renderChrome(); });
+    document.addEventListener('click', onClick);
+    var formSetup = $('form-setup');
+    if (formSetup) formSetup.addEventListener('submit', function (e) { e.preventDefault(); saveSetup(); });
+    var formLeave = $('form-leave');
+    if (formLeave) formLeave.addEventListener('submit', function (e) { e.preventDefault(); submitLeave(); });
+    var halfOn = $('leave-half-on');
+    if (halfOn) halfOn.addEventListener('change', function () {
+      $('leave-half-wrap').style.display = halfOn.checked ? 'block' : 'none';
+    });
+    startWindowGuard();
+    initAppUpdates();
+    openDb().then(function () { return loadCachedConfig(); }).then(function () {
+      return refreshPendingCount();
+    }).then(function () {
+      if (!state.device) showScreen('setup');
+      else {
+        showScreen('login');
+        maybeShowWhatsNew();
+        renderLogin();
+        refreshConfig(true);
+      }
+      startClock();
+      if (state.online) syncPending();
+    });
+  }
+
+  function ensureDeviceId() {
+    if (state.deviceId) return;
+    var id = '';
+    try {
+      if (typeof crypto !== 'undefined' && crypto.randomUUID) id = crypto.randomUUID();
+    } catch (e) { id = ''; }
+    if (!id) id = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(16).slice(2);
+    state.deviceId = id;
+    try { localStorage.setItem(LS_DEVICE_ID, id); } catch (e) {}
+  }
+
+  /* ---------- window guard (one window at a time) ---------- */
+  function startWindowGuard() {
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        guard.channel = new BroadcastChannel(ACTIVE_CHANNEL_NAME);
+        guard.channel.onmessage = function (e) { onGuardMessage(e.data); };
+      }
+    } catch (e) {}
+    window.addEventListener('storage', onGuardStorage);
+    acquireLock(false);
+  }
+  function broadcastGuard(msg) {
+    try { if (guard.channel) guard.channel.postMessage(msg); } catch (e) {}
+    try { localStorage.setItem(LS_ACTIVE_WINDOW, JSON.stringify({ t: Date.now(), msg: msg, id: state.deviceId })); } catch (e) {}
+  }
+  function onGuardMessage(msg) {
+    if (!msg || !msg.type) return;
+    if (msg.type === 'claim' && msg.id !== state.deviceId) {
+      if (!guard.blocked) showWindowBlocked();
+    }
+  }
+  function onGuardStorage(e) {
+    if (e.key === LS_ACTIVE_YIELD && e.newValue === state.deviceId) acquireLock(true);
+  }
+  function acquireLock(force) {
+    if (typeof navigator !== 'undefined' && navigator.locks && navigator.locks.request) {
+      navigator.locks.request(ACTIVE_LOCK_NAME, { ifAvailable: !force }, function (lock) {
+        if (!lock) { showWindowBlocked(); return; }
+        hideWindowBlocked();
+        broadcastGuard({ type: 'claim', id: state.deviceId });
+        return new Promise(function () { /* held until page unloads */ });
+      });
+      return;
+    }
+    hideWindowBlocked();
+  }
+  function showWindowBlocked() {
+    guard.blocked = true;
+    var g = $('window-guard');
+    if (g) g.hidden = false;
+  }
+  function hideWindowBlocked() {
+    guard.blocked = false;
+    var g = $('window-guard');
+    if (g) g.hidden = true;
+  }
+  function requestTakeover() {
+    try { localStorage.setItem(LS_ACTIVE_YIELD, state.deviceId); } catch (e) {}
+    acquireLock(true);
+  }
+
+  /* ---------- what's new / updates ---------- */
+  function initNotesSeen() {
+    var raw = null;
+    try { raw = localStorage.getItem(HR.LS_SEEN_NOTES); } catch (e) {}
+    var boot = HR.seenNotesAtBoot({ raw: raw, hasSetup: !!state.device, current: HR.APP_VERSION });
+    state.notesSeen = boot.seen;
+    if (boot.fresh || boot.store != null) {
+      try { localStorage.setItem(HR.LS_SEEN_NOTES, String(boot.store != null ? boot.store : boot.seen)); } catch (e) {}
+    }
+  }
+  function hasUnseenNotes() {
+    return HR.unseenReleaseNotes(state.notesSeen, HR.APP_VERSION).length > 0;
+  }
+  function maybeShowWhatsNew() {
+    if (!state.whatsnew && hasUnseenNotes()) state.whatsnew = { mode: 'new' };
+  }
+  function openWhatsNew() {
+    if (state.whatsnew && state.whatsnew.mode === 'new') return;
+    state.whatsnew = state.whatsnew ? null : { mode: 'view' };
+    renderWhatsNew();
+    var card = $('whatsnew');
+    if (state.whatsnew && card && card.scrollIntoView) card.scrollIntoView({ block: 'nearest' });
+  }
+  function closeWhatsNew() {
+    if (state.whatsnew && state.whatsnew.mode === 'new') {
+      state.notesSeen = HR.APP_VERSION;
+      try { localStorage.setItem(HR.LS_SEEN_NOTES, String(HR.APP_VERSION)); } catch (e) {}
+    }
+    state.whatsnew = null;
+    renderWhatsNew();
+  }
+  function renderWhatsNew() {
+    var card = $('whatsnew');
+    if (!card) return;
+    var w = state.whatsnew;
+    if (!w) { card.hidden = true; return; }
+    var list = w.mode === 'new'
+      ? HR.unseenReleaseNotes(state.notesSeen, HR.APP_VERSION)
+      : HR.recentReleaseNotes(HR.APP_VERSION, null, 3);
+    setText('whatsnew-title', w.mode === 'new' ? 'What\u2019s new in this version' : 'What\u2019s new');
+    $('whatsnew-list').innerHTML = list.map(function (n) {
+      var now = Number(n.version) === HR.APP_VERSION ? ' <span class="now">This version</span>' : '';
+      var items = (n.notes || []).map(function (t) { return '<li>' + escapeHtml(t) + '</li>'; }).join('');
+      return '<div class="whatsnew-ver" data-version="' + escapeAttr(String(n.version)) + '">' +
+        '<div class="ver">Version ' + escapeHtml(String(n.version)) +
+        (n.date ? ' \u00b7 ' + escapeHtml(HR.formatNotesDate(n.date)) : '') + now + '</div>' +
+        '<ul>' + items + '</ul></div>';
+    }).join('') || '<p class="hint">No notes yet.</p>';
+    setText('btn-whatsnew-ok', w.mode === 'new' ? 'Got it' : 'Close');
+    card.hidden = false;
+  }
+  function initAppUpdates() {
+    if (mode !== 'standalone' || typeof navigator === 'undefined' || !navigator.serviceWorker) return;
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      listenForWaitingWorker(reg);
+      setInterval(function () { try { reg.update(); } catch (e) {} }, 15 * 60 * 1000);
+    }).catch(function () {});
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      try { localStorage.setItem(HR.LS_APP_UPDATED, '1'); } catch (e) {}
+      if (state.screen === 'login' && !state.user) location.reload();
+    });
+    showUpdatedNoteIfNeeded();
+  }
+  function listenForWaitingWorker(reg) {
+    if (!reg) return;
+    function arm(w) {
+      if (!w || w.state !== 'installed') return;
+      if (state.screen === 'login' && !state.user) {
+        try { w.postMessage('skipWaiting'); } catch (e) {}
+      }
+    }
+    if (reg.waiting) arm(reg.waiting);
+    reg.addEventListener('updatefound', function () {
+      var w = reg.installing;
+      if (!w) return;
+      w.addEventListener('statechange', function () { arm(reg.waiting); });
+    });
+  }
+  function showUpdatedNoteIfNeeded() {
+    try {
+      if (localStorage.getItem(HR.LS_APP_UPDATED) === '1') {
+        localStorage.removeItem(HR.LS_APP_UPDATED);
+        setText('ok-login', HR.APP_UPDATED_NOTE);
+      }
+    } catch (e) {}
+  }
+  function tryApplyWaiting() {
+    if (typeof navigator === 'undefined' || !navigator.serviceWorker) return;
+    navigator.serviceWorker.getRegistration().then(function (reg) {
+      if (reg && reg.waiting && state.screen === 'login' && !state.user) {
+        try { reg.waiting.postMessage('skipWaiting'); } catch (e) {}
+      }
+    }).catch(function () {});
+  }
+
+  /* ---------- screens / chrome ---------- */
+  function showScreen(name) {
+    state.screen = name;
+    var nodes = document.querySelectorAll('.screen');
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].className = 'screen' + (nodes[i].id === 'screen-' + name ? ' on' : '');
+    }
+    renderChrome();
+    if (name === 'login') { renderLogin(); tryApplyWaiting(); }
+    if (name === 'home') renderHome();
+    if (name === 'supervisor') renderRoleHome('supervisor');
+    if (name === 'manager') renderRoleHome('manager');
+    if (name === 'leave-apply') renderLeaveApply();
+    if (name === 'leave-mine') renderLeaveMine();
+    if (name === 'today') loadToday();
+    if (name === 'pending') loadPending();
+    if (name === 'reports') renderReports();
+    if (name === 'staff') loadStaffList();
+    if (name === 'review') renderReview();
+  }
+
+  function roleHome() {
+    if (!state.user) return 'login';
+    var role = HR.canonRole(state.user.role);
+    if (role === 'Manager') return 'manager';
+    if (role === 'Supervisor') return 'supervisor';
+    return 'home';
+  }
+
+  function setBanner(msg, kind) {
+    var el = $('banner');
+    if (!el) return;
+    if (!msg) { el.className = 'banner'; el.textContent = ''; return; }
+    el.className = 'banner on ' + (kind || 'info');
+    el.textContent = msg;
+  }
+
+  function startClock() {
+    if (clockTimer) clearInterval(clockTimer);
+    clockTimer = setInterval(function () { renderChrome(); }, 30000);
+  }
+
+  function renderChrome() {
+    var screens = ['login', 'home', 'supervisor', 'manager', 'leave-apply', 'leave-mine', 'today', 'pending', 'review', 'reports', 'staff'];
+    screens.forEach(function (s) {
+      var el = $('topbar-' + s);
+      if (el) el.innerHTML = topbarHtml();
+    });
+  }
+
+  function topbarHtml() {
+    var u = state.user;
+    var who = u ? escapeHtml(u.name) : '<span class="idmuted">not logged in</span>';
+    var role = u ? escapeHtml(HR.roleLabel(u.role)) : '';
+    var pending = state.pendingCount
+      ? '<span class="pending-pill">' + state.pendingCount + ' waiting to sync</span>'
+      : (state.online ? '<span class="pending-pill ok">Synced</span>' : '');
+    var online = '<span class="dot' + (state.online ? '' : ' off') + '"></span>' + (state.online ? 'Online' : 'Offline');
+    var logout = u ? '<button type="button" class="ghost" data-act="logout">Log out</button>' : '';
+    return '<div class="topbar-main">' +
+      '<span class="brand">[TEST] HR</span>' +
+      '<span class="meta">' + online + '</span>' +
+      '<span class="spacer"></span>' + pending + logout +
+      '</div>' +
+      '<div class="idbar">' +
+      '<span class="id-item"><i>Staff</i><b>' + who + (role ? ' \u00b7 ' + role : '') + '</b></span>' +
+      '<span class="id-item"><i>Phone</i><b>' + escapeHtml(state.device || '\u2014') + '</b></span>' +
+      '<span class="id-item idclock"><i>Time</i><b>' + escapeHtml(HR.malaysiaDateTime(new Date())) + '</b></span>' +
+      '</div>';
+  }
+
+  function onClick(e) {
+    var t = e.target;
+    while (t && t !== document && !(t.getAttribute && t.getAttribute('data-act'))) t = t.parentNode;
+    if (!t || t === document) return;
+    var act = t.getAttribute('data-act');
+    var k = t.getAttribute('data-k');
+    if (act === 'pin') pinKey(k);
+    else if (act === 'pin-del') { state.pin = state.pin.slice(0, -1); renderLogin(); }
+    else if (act === 'pin-clear') { state.pin = ''; renderLogin(); }
+    else if (act === 'load-outlets') loadOutlets();
+    else if (act === 'save-setup') { /* form submit */ }
+    else if (act === 'setup-cancel') { state.unlock = false; showScreen('login'); }
+    else if (act === 'change-device') startUnlock();
+    else if (act === 'unlock-cancel') { state.unlock = false; state.loginPurpose = 'session'; state.pin = ''; renderLogin(); }
+    else if (act === 'refresh-config') refreshConfig(false);
+    else if (act === 'whatsnew-open') openWhatsNew();
+    else if (act === 'whatsnew-ok') closeWhatsNew();
+    else if (act === 'takeover') requestTakeover();
+    else if (act === 'logout') doLogout();
+    else if (act === 'clock-in') tryClock(HR.PUNCH_IN);
+    else if (act === 'clock-out') askConfirm('clock-out', 'Clock out now?', function () { tryClock(HR.PUNCH_OUT); });
+    else if (act === 'confirm-yes') runConfirm();
+    else if (act === 'confirm-no') clearConfirm();
+    else if (act === 'open-home') showScreen('home');
+    else if (act === 'open-leave-apply') showScreen('leave-apply');
+    else if (act === 'open-leave-mine') showScreen('leave-mine');
+    else if (act === 'open-today') showScreen('today');
+    else if (act === 'open-pending') showScreen('pending');
+    else if (act === 'open-reports') showScreen('reports');
+    else if (act === 'open-staff') showScreen('staff');
+    else if (act === 'back-home') showScreen(roleHome() === 'home' ? 'home' : roleHome());
+    else if (act === 'back-role-home') showScreen(roleHome());
+    else if (act === 'open-review') openReview(t.getAttribute('data-id'));
+    else if (act === 'review-approve') askConfirm('approve', 'Approve this leave?', function () { submitReview('approve'); });
+    else if (act === 'review-reject') submitReview('reject');
+    else if (act === 'report-tab') { state.reportTab = t.getAttribute('data-tab') || 'attendance'; renderReports(); }
+    else if (act === 'report-run') runReport();
+    else if (act === 'report-csv') downloadCsv();
+    else if (act === 'cancel-leave') askCancelLeave(t.getAttribute('data-id'));
+    else if (act === 'close-shift') askCloseShift(t.getAttribute('data-id'), t.getAttribute('data-name'));
+  }
+
+  function askConfirm(kind, text, fn, extraHtml) {
+    state.confirm = { kind: kind, fn: fn, text: text, extra: extraHtml || '' };
+    renderConfirm();
+  }
+  function clearConfirm() { state.confirm = null; renderConfirm(); }
+  function runConfirm() {
+    var fn = state.confirm && state.confirm.fn;
+    clearConfirm();
+    if (fn) fn();
+  }
+  function renderConfirm() {
+    var ids = ['home-confirm', 'mine-confirm', 'today-confirm', 'review-confirm'];
+    ids.forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      if (!state.confirm) { el.hidden = true; el.innerHTML = ''; return; }
+      var onThis =
+        (id === 'home-confirm' && state.screen === 'home') ||
+        (id === 'mine-confirm' && state.screen === 'leave-mine') ||
+        (id === 'today-confirm' && state.screen === 'today') ||
+        (id === 'review-confirm' && state.screen === 'review');
+      if (!onThis) { el.hidden = true; return; }
+      el.hidden = false;
+      el.innerHTML = '<p>' + escapeHtml(state.confirm.text) + '</p>' + (state.confirm.extra || '') +
+        '<div class="actions row-actions">' +
+        '<button type="button" class="btn-primary" data-act="confirm-yes">Yes</button>' +
+        '<button type="button" class="btn-secondary" data-act="confirm-no">No</button>' +
+        '</div>';
+    });
+  }
+
+  /* ---------- setup / login ---------- */
+  function isApiReady() {
+    return !HR.isApiUrlUnset(apiUrl());
+  }
+  function fillSetupUrlField() {
+    var wrap = $('setup-url-wrap');
+    var el = $('setup-url');
+    if (!el || !wrap) return;
+    var saved = state.apiUrl || localStorage.getItem(LS_URL) || '';
+    el.value = saved || HR.DEFAULT_API_URL;
+    wrap.style.display = state.unlock || HR.isApiUrlUnset(el.value) ? 'block' : 'none';
+  }
+  function showSetup() {
+    $('setup-device').value = state.device || '';
+    $('btn-setup-cancel').style.display = state.device ? 'block' : 'none';
+    fillSetupUrlField();
+    setText('e-setup', '');
+    setText('ok-setup', '');
+    showScreen('setup');
+  }
+  function loadOutlets() {
+    setText('e-setup', '');
+    setText('ok-setup', '');
+    rememberSetupUrl();
+    if (!isApiReady()) {
+      setText('e-setup', 'Sheet link not set yet');
+      return;
+    }
+    refreshConfig(false).then(function (ok) {
+      if (ok) setText('ok-setup', 'Outlets loaded. You can save and continue.');
+    });
+  }
+  function rememberSetupUrl() {
+    var el = $('setup-url');
+    if (!el) return;
+    var url = String(el.value || '').trim();
+    if (url) {
+      state.apiUrl = url;
+      try { localStorage.setItem(LS_URL, url); } catch (e) {}
+    }
+  }
+  function saveSetup() {
+    setText('e-setup', '');
+    setText('e-setup-device', '');
+    rememberSetupUrl();
+    var name = HR.cleanDeviceName($('setup-device').value);
+    if (!name) { setText('e-setup-device', 'Give this phone a name'); return; }
+    state.device = name;
+    try { localStorage.setItem(LS_DEVICE, name); } catch (e) {}
+    state.unlock = false;
+    showScreen('login');
+    maybeShowWhatsNew();
+    renderLogin();
+    refreshConfig(true);
+  }
+  function startUnlock() {
+    state.unlock = true;
+    state.loginPurpose = 'unlock';
+    state.pin = '';
+    setText('login-title', 'Manager login');
+    setText('login-prompt', 'Enter a manager ID to change the phone name or the sheet link');
+    $('btn-unlock-cancel').style.display = 'block';
+    renderLogin();
+  }
+
+  function renderLogin() {
+    var dots = document.querySelectorAll('#pin-dots span');
+    for (var i = 0; i < dots.length; i++) dots[i].className = i < state.pin.length ? 'on' : '';
+    if (state.loginPurpose !== 'unlock') {
+      setText('login-title', 'Login');
+      setText('login-prompt', 'Enter your 5-digit employee ID');
+      $('btn-unlock-cancel').style.display = 'none';
+    }
+    renderWhatsNew();
+    renderChrome();
+  }
+
+  function pinKey(k) {
+    if (state.pin.length >= HR.PIN_LENGTH) return;
+    state.pin += String(k);
+    renderLogin();
+    if (state.pin.length === HR.PIN_LENGTH) tryLogin();
+  }
+
+  function localLock() {
+    try {
+      var rec = JSON.parse(localStorage.getItem(LS_FAILS) || '{}');
+      if (rec.lockedUntil && Date.now() < rec.lockedUntil) return rec;
+      if (rec.lockedUntil && Date.now() >= rec.lockedUntil) rec = { fails: 0 };
+      return rec;
+    } catch (e) { return { fails: 0 }; }
+  }
+  function writeLock(rec) {
+    try { localStorage.setItem(LS_FAILS, JSON.stringify(rec)); } catch (e) {}
+  }
+  function bumpLock() {
+    var rec = localLock();
+    rec.fails = (rec.fails || 0) + 1;
+    if (rec.fails >= HR.LOGIN_MAX_FAILS) {
+      rec.lockedUntil = Date.now() + HR.LOGIN_LOCK_MS;
+      rec.fails = 0;
+    }
+    writeLock(rec);
+    return rec;
+  }
+  function clearLock() { writeLock({ fails: 0 }); }
+
+  function tryLogin() {
+    var pin = state.pin;
+    state.pin = '';
+    renderLogin();
+    var rec = localLock();
+    if (rec.lockedUntil && Date.now() < rec.lockedUntil) {
+      setText('e-login', HR.loginErrorText('locked'));
+      return;
+    }
+    setText('e-login', 'Checking\u2026');
+    setText('ok-login', '');
+    if (state.loginPurpose === 'unlock') {
+      return tryOnlineLogin(pin, true).then(function (res) {
+        if (!res || !res.ok) {
+          bumpLock();
+          setText('e-login', (res && res.error) || HR.loginErrorText(res && res.reason));
+          return;
+        }
+        clearLock();
+        state.unlock = true;
+        state.loginPurpose = 'session';
+        showSetup();
+      });
+    }
+    if (state.online) {
+      return tryOnlineLogin(pin, false).then(function (res) {
+        if (res && res.ok) { clearLock(); enterSession(res); return; }
+        if (res && res.reason === 'locked') { setText('e-login', HR.loginErrorText('locked')); return; }
+        var offline = HR.checkStaffLogin(pin, state.config.staff, state.config.pinSalt);
+        if (offline.ok) { clearLock(); enterSession(offline); return; }
+        bumpLock();
+        setText('e-login', (res && res.error) || HR.loginErrorText(res && res.reason));
+      }).catch(function () {
+        var offline = HR.checkStaffLogin(pin, state.config.staff, state.config.pinSalt);
+        if (offline.ok) { clearLock(); enterSession(offline); return; }
+        bumpLock();
+        setText('e-login', HR.loginErrorText('wrong') + '. ' + HR.loginErrorText('offline-manager'));
+      });
+    }
+    var offline = HR.checkStaffLogin(pin, state.config.staff, state.config.pinSalt);
+    if (offline.ok) { clearLock(); enterSession(offline); return; }
+    var maybeHash = state.config.pinSalt ? HR.hashPin(pin, state.config.pinSalt) : '';
+    // If it might be a manager/supervisor, say they need internet.
+    bumpLock();
+    setText('e-login', HR.loginErrorText('wrong') + '. Supervisor or manager login needs internet.');
+  }
+
+  function tryOnlineLogin(pin, mustBeManager) {
+    if (!isApiReady() && mode === 'standalone') {
+      return Promise.resolve({ ok: false, reason: 'wrong', error: 'Sheet link not set yet' });
+    }
+    return api('checkLogin', {
+      pinHash: HR.hashPin(pin, state.config.pinSalt || ''),
+      deviceId: state.deviceId
+    }).then(function (res) {
+      if (!res || !res.ok) return res || { ok: false, reason: 'wrong' };
+      if (mustBeManager && HR.canonRole(res.role) !== 'Manager') {
+        return { ok: false, reason: 'forbidden', error: 'Manager code needed' };
+      }
+      res.id = res.id || pin;
+      return res;
+    });
+  }
+
+  function enterSession(found) {
+    setText('e-login', '');
+    state.user = {
+      name: found.name,
+      id: found.id,
+      role: HR.canonRole(found.role),
+      outlets: found.outlets,
+      region: found.region,
+      supervisorOf: found.supervisorOf || '',
+      pinHash: state.config.pinSalt && found.id ? HR.hashPin(found.id, state.config.pinSalt) : (found.pinHash || '')
+    };
+    if (found.id && state.config.pinSalt) state.user.pinHash = HR.hashPin(found.id, state.config.pinSalt);
+    showScreen(roleHome());
+    syncPending();
+    if (state.online && (state.user.role === 'Supervisor' || state.user.role === 'Manager')) {
+      refreshConfig(true);
+    }
+  }
+
+  function doLogout() {
+    state.user = null;
+    state.review = null;
+    state.confirm = null;
+    state.report = null;
+    state.pin = '';
+    showScreen('login');
+  }
+
+  function authPayload() {
+    return { pinHash: state.user && state.user.pinHash, deviceId: state.deviceId };
+  }
+
+  /* ---------- clock ---------- */
+  function allowedOutlets() {
+    var all = state.config.outlets || [];
+    if (!state.user) return all;
+    if (HR.isAllOutlets(state.user.outlets)) return all;
+    var names = HR.parseList(state.user.outlets);
+    return all.filter(function (o) {
+      return names.some(function (n) { return n.toLowerCase() === String(o.name).toLowerCase(); });
+    });
+  }
+
+  function selectedOutlet(selectId) {
+    var el = $(selectId);
+    if (el && el.value) return el.value;
+    var list = allowedOutlets();
+    return list.length === 1 ? list[0].name : '';
+  }
+
+  function renderHome() {
+    var card = $('clock-card');
+    if (!card || !state.user) return;
+    setText('e-home', '');
+    loadLocalPunches().then(function (local) {
+      var open = HR.openShift(local.map(function (r) { return r.punch; }).concat(state._serverPunches || []), state.user.id);
+      // Prefer local+known; also consider only local pending+synced for immediate UI
+      return loadAllKnownPunches().then(function (punches) {
+        var shift = HR.openShift(punches, state.user.id);
+        var outlets = allowedOutlets();
+        var outletHtml = '';
+        if (outlets.length > 1) {
+          var cur = (shift && shift.outlet) || (outlets[0] && outlets[0].name) || '';
+          outletHtml = '<label for="clock-outlet">Outlet</label><select id="clock-outlet">' +
+            outlets.map(function (o) {
+              return '<option value="' + escapeAttr(o.name) + '"' + (o.name === cur ? ' selected' : '') + '>' +
+                escapeHtml(o.name) + '</option>';
+            }).join('') + '</select>';
+        }
+        var btn = shift
+          ? '<button type="button" class="btn-out" data-act="clock-out">Clock out</button>'
+          : '<button type="button" class="btn-in" data-act="clock-in">Clock in</button>';
+        var since = shift
+          ? 'In since ' + escapeHtml(HR.formatClock(shift.deviceAt)) + ' at ' + escapeHtml(shift.outlet) +
+            (shift.workDate ? ' \u00b7 ' + escapeHtml(shift.workDate) : '')
+          : 'You are not clocked in';
+        card.innerHTML = '<div class="who">' + escapeHtml(state.user.name) + '</div>' +
+          '<div class="state ' + (shift ? 'in' : 'out') + '">' + (shift ? 'IN' : 'OUT') + '</div>' +
+          '<div class="since">' + since + '</div>' +
+          outletHtml + btn +
+          '<p class="gps-note">Location is attached only if you allow it. It is not required.</p>';
+        var links = $('home-links');
+        if (links) {
+          var back = roleHome() !== 'home'
+            ? '<button type="button" class="home-tile" data-act="back-role-home"><div class="title">Back to ' + escapeHtml(HR.roleLabel(state.user.role)) + ' home</div></button>'
+            : '';
+          links.innerHTML = back +
+            '<button type="button" class="home-tile" data-act="open-leave-apply"><div class="title">Apply for leave</div><span class="go">Annual, medical, emergency or unpaid</span></button>' +
+            '<button type="button" class="home-tile" data-act="open-leave-mine"><div class="title">My leave</div><span class="go">Balances and application status</span></button>';
+        }
+        renderConfirm();
+      });
+    });
+  }
+
+  function renderRoleHome(which) {
+    var id = which === 'manager' ? 'tiles-manager' : 'tiles-supervisor';
+    var el = $(id);
+    if (!el) return;
+    var extra = which === 'manager'
+      ? '<button type="button" class="home-tile" data-act="open-staff"><div class="title">Staff list</div><span class="go">Names, IDs, outlets and roles</span></button>'
+      : '';
+    el.innerHTML =
+      '<button type="button" class="home-tile" data-act="open-home"><div class="title">Clock in / out</div><span class="go">Use this phone for a shift</span></button>' +
+      '<button type="button" class="home-tile" data-act="open-today"><div class="title">Who is in today</div><span class="go">Today\u2019s attendance at your outlets</span></button>' +
+      '<button type="button" class="home-tile" data-act="open-pending"><div class="title">Leave to review</div><span class="go">Approve or reject with a reason</span></button>' +
+      '<button type="button" class="home-tile" data-act="open-leave-apply"><div class="title">Apply for leave</div><span class="go">Your own leave</span></button>' +
+      '<button type="button" class="home-tile" data-act="open-reports"><div class="title">Reports</div><span class="go">Attendance and leave, with CSV export</span></button>' +
+      extra;
+  }
+
+  function getGps() {
+    return new Promise(function (resolve) {
+      if (typeof navigator === 'undefined' || !navigator.geolocation) return resolve(null);
+      var done = false;
+      var t = setTimeout(function () { if (!done) { done = true; resolve(null); } }, 6000);
+      try {
+        navigator.geolocation.getCurrentPosition(function (pos) {
+          if (done) return;
+          done = true;
+          clearTimeout(t);
+          resolve({
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: pos.coords.accuracy
+          });
+        }, function () {
+          if (done) return;
+          done = true;
+          clearTimeout(t);
+          resolve(null);
+        }, { enableHighAccuracy: false, timeout: 5000, maximumAge: 30000 });
+      } catch (e) { clearTimeout(t); resolve(null); }
+    });
+  }
+
+  function tryClock(type) {
+    if (!state.user) return;
+    setText('e-home', '');
+    setText('ok-home', '');
+    var outlet = selectedOutlet('clock-outlet');
+    var outlets = allowedOutlets();
+    if (!outlet && outlets.length === 1) outlet = outlets[0].name;
+    if (!outlet) { setText('e-home', 'Pick an outlet'); return; }
+    loadAllKnownPunches().then(function (punches) {
+      var punch = {
+        punchId: HR.newPunchId(),
+        employeeId: state.user.id,
+        name: state.user.name,
+        outlet: outlet,
+        device: state.device,
+        type: type,
+        deviceAt: new Date().toISOString(),
+        remark: ''
+      };
+      var checked = HR.validatePunch(punch, {
+        staff: [{ id: state.user.id, name: state.user.name, outlets: state.user.outlets, role: state.user.role, pin: state.user.id }],
+        outlets: state.config.outlets,
+        punches: punches
+      });
+      if (!checked.ok) { setText('e-home', checked.error); return; }
+      setText('ok-home', 'Saving\u2026');
+      return getGps().then(function (gps) {
+        if (gps) { punch.lat = gps.lat; punch.lng = gps.lng; punch.accuracy = gps.accuracy; }
+        return queueItem('punch', punch).then(function () {
+          setText('ok-home', type === HR.PUNCH_IN ? 'Clocked in. It will sync when there is internet.' : 'Clocked out. It will sync when there is internet.');
+          renderHome();
+          return refreshPendingCount().then(function () { return syncPending(); });
+        });
+      });
+    }).catch(function (err) {
+      setText('e-home', shortErr(err));
+    });
+  }
+
+  /* ---------- leave ---------- */
+  function fillOutletSelect(id, preferred) {
+    var el = $(id);
+    if (!el) return;
+    var outlets = allowedOutlets();
+    el.innerHTML = outlets.map(function (o) {
+      return '<option value="' + escapeAttr(o.name) + '"' + (o.name === preferred ? ' selected' : '') + '>' +
+        escapeHtml(o.name) + '</option>';
+    }).join('');
+    if (outlets.length === 1) el.value = outlets[0].name;
+  }
+
+  function renderBalances(targetId, balances) {
+    var el = $(targetId);
+    if (!el) return;
+    el.innerHTML = (balances || []).map(function (b) {
+      var n = b.unlimited ? 'No cap' : (b.remaining + ' left');
+      var sub = b.unlimited ? (b.used + ' used') : (b.used + ' used of ' + b.entitlement);
+      return '<div class="bal"><div class="t">' + escapeHtml(b.type) + '</div>' +
+        '<div class="n">' + escapeHtml(String(n)) + '</div>' +
+        '<div class="sub">' + escapeHtml(sub) + '</div></div>';
+    }).join('');
+  }
+
+  function localBalances() {
+    return loadAllKnownLeaves().then(function (leaves) {
+      var year = HR.malaysiaDate(new Date()).slice(0, 4);
+      var types = state.config.leaveTypes && state.config.leaveTypes.length
+        ? state.config.leaveTypes : HR.DEFAULT_LEAVE_TYPES;
+      return types.filter(function (t) { return HR.isActiveFlag(t.active); }).map(function (t) {
+        var b = HR.leaveBalance(types, leaves, state.user.id, t.name, year);
+        return { type: t.name, entitlement: b.entitlement, used: b.used, remaining: b.remaining, unlimited: !!b.unlimited };
+      });
+    });
+  }
+
+  function renderLeaveApply() {
+    var types = (state.config.leaveTypes || HR.DEFAULT_LEAVE_TYPES).filter(function (t) { return HR.isActiveFlag(t.active); });
+    var sel = $('leave-type');
+    if (sel) {
+      sel.innerHTML = types.map(function (t) {
+        return '<option value="' + escapeAttr(t.name) + '">' + escapeHtml(t.name) + '</option>';
+      }).join('');
+    }
+    fillOutletSelect('leave-outlet');
+    var today = HR.malaysiaDate(new Date());
+    if ($('leave-start') && !$('leave-start').value) $('leave-start').value = today;
+    if ($('leave-end') && !$('leave-end').value) $('leave-end').value = today;
+    setText('e-leave', '');
+    localBalances().then(function (b) { renderBalances('leave-balances', b); });
+    if (state.online) {
+      api('listMyLeave', authPayload()).then(function (res) {
+        if (res && res.ok) renderBalances('leave-balances', res.balances);
+      }).catch(function () {});
+    }
+  }
+
+  function submitLeave() {
+    ['e-leave-type', 'e-leave-outlet', 'e-leave-start', 'e-leave-end', 'e-leave-dates', 'e-leave'].forEach(function (id) { setText(id, ''); });
+    setText('ok-leave', '');
+    var halfOn = $('leave-half-on') && $('leave-half-on').checked;
+    var app = {
+      leaveId: HR.newLeaveId(),
+      employeeId: state.user.id,
+      name: state.user.name,
+      outlet: $('leave-outlet').value,
+      type: $('leave-type').value,
+      start: $('leave-start').value,
+      end: halfOn ? $('leave-start').value : $('leave-end').value,
+      half: halfOn ? $('leave-half').value : '',
+      reason: $('leave-reason').value,
+      device: state.device,
+      deviceAt: new Date().toISOString()
+    };
+    return loadAllKnownLeaves().then(function (leaves) {
+      var checked = HR.validateLeaveApplication(app, {
+        staff: [{ id: state.user.id, name: state.user.name, outlets: state.user.outlets, role: state.user.role, pin: state.user.id }],
+        types: state.config.leaveTypes || HR.DEFAULT_LEAVE_TYPES,
+        applications: leaves
+      });
+      if (!checked.ok) {
+        var field = checked.field === 'type' ? 'e-leave-type'
+          : checked.field === 'outlet' ? 'e-leave-outlet'
+          : checked.field === 'start' ? 'e-leave-start'
+          : checked.field === 'end' ? 'e-leave-end'
+          : checked.field === 'dates' || checked.field === 'days' || checked.field === 'half' ? 'e-leave-dates'
+          : 'e-leave';
+        setText(field, checked.error);
+        return;
+      }
+      var rec = checked.leave;
+      rec.status = HR.LEAVE_PENDING_SUPERVISOR;
+      return queueItem('leave', rec).then(function () {
+        setText('ok-leave', 'Leave submitted. It will sync when there is internet.');
+        $('leave-reason').value = '';
+        return refreshPendingCount().then(function () {
+          renderLeaveApply();
+          return syncPending();
+        });
+      });
+    });
+  }
+
+  function renderLeaveMine() {
+    setText('e-leave-mine', '');
+    localBalances().then(function (b) { renderBalances('mine-balances', b); });
+    loadAllKnownLeaves().then(function (leaves) {
+      var mine = leaves.filter(function (l) { return l.employeeId === state.user.id; })
+        .sort(function (a, b) { return String(b.start).localeCompare(String(a.start)); });
+      paintLeaveList('mine-list', mine, true);
+    });
+    if (state.online) {
+      api('listMyLeave', authPayload()).then(function (res) {
+        if (res && res.ok) {
+          renderBalances('mine-balances', res.balances);
+          paintLeaveList('mine-list', res.leaves, true);
+        }
+      }).catch(function () {});
+    }
+    renderConfirm();
+  }
+
+  function paintLeaveList(id, leaves, mine) {
+    var el = $(id);
+    if (!el) return;
+    if (!leaves || !leaves.length) {
+      el.innerHTML = '<p class="hint">No leave applications yet.</p>';
+      return;
+    }
+    el.innerHTML = leaves.map(function (l) {
+      var pill = l.status === HR.LEAVE_APPROVED ? 'ok'
+        : l.status === HR.LEAVE_REJECTED || l.status === HR.LEAVE_CANCELLED ? 'no' : 'wait';
+      var half = l.half ? ' \u00b7 ' + l.half + ' half day' : '';
+      var cancel = mine && l.status === HR.LEAVE_PENDING_SUPERVISOR
+        ? '<div><button type="button" class="linkish" data-act="cancel-leave" data-id="' + escapeAttr(l.leaveId) + '">Cancel</button></div>'
+        : '';
+      var why = l.status === HR.LEAVE_REJECTED
+        ? '<div class="meta">Rejected: ' + escapeHtml(l.supervisorReason || l.managerReason || '') + '</div>' : '';
+      return '<div class="leave-row">' +
+        '<div class="name">' + escapeHtml(mine ? l.type : (l.name + ' \u00b7 ' + l.type)) + '</div>' +
+        '<div class="meta">' + escapeHtml(l.start) + (l.start !== l.end ? ' to ' + escapeHtml(l.end) : '') +
+        half + ' \u00b7 ' + escapeHtml(String(l.days)) + ' day(s) \u00b7 ' + escapeHtml(l.outlet) + '</div>' +
+        (l.reason ? '<div class="meta">' + escapeHtml(l.reason) + '</div>' : '') +
+        why +
+        '<span class="pill ' + pill + '">' + escapeHtml(HR.leaveStatusLabel(l.status)) + '</span>' +
+        cancel + '</div>';
+    }).join('');
+  }
+
+  function askCancelLeave(id) {
+    askConfirm('cancel-leave', 'Cancel this leave application?', function () {
+      cancelLeave(id);
+    });
+    renderLeaveMine();
+  }
+
+  function cancelLeave(leaveId) {
+    loadLocalLeaves().then(function (rows) {
+      var rec = null;
+      rows.forEach(function (r) { if (r.id === leaveId) rec = r; });
+      if (rec && rec.status !== 'synced') {
+        rec.item.status = HR.LEAVE_CANCELLED;
+        return markStatus('leave', leaveId, 'cancelled', '').then(function () { renderLeaveMine(); });
+      }
+      if (!state.online) { setText('e-leave-mine', 'Cancelling a submitted application needs internet'); return; }
+      return api('cancelLeave', Object.assign({ leaveId: leaveId }, authPayload())).then(function (res) {
+        if (!res || !res.ok) { setText('e-leave-mine', (res && res.error) || 'Could not cancel'); return; }
+        renderLeaveMine();
+      });
+    });
+  }
+
+  function loadToday() {
+    setText('e-today', '');
+    var el = $('today-list');
+    if (!state.online) {
+      setText('e-today', 'This list needs internet');
+      if (el) el.innerHTML = '';
+      return;
+    }
+    if (el) el.innerHTML = '<p class="hint">Loading\u2026</p>';
+    api('todayStatus', Object.assign({ date: HR.malaysiaDate(new Date()) }, authPayload())).then(function (res) {
+      if (!res || !res.ok) { setText('e-today', (res && res.error) || 'Could not load'); return; }
+      if (!res.rows.length) { el.innerHTML = '<p class="hint">No staff in your outlets.</p>'; return; }
+      el.innerHTML = res.rows.map(function (r) {
+        var pill = r.status === 'IN' ? 'in' : 'out';
+        var meta = r.status === 'IN'
+          ? 'In since ' + HR.formatClock(r.clockIn) + (r.outlet ? ' at ' + r.outlet : '') + (r.hours ? ' \u00b7 ' + r.hours + ' h' : '')
+          : (r.clockOut ? 'Out at ' + HR.formatClock(r.clockOut) : 'Not clocked in today');
+        var close = r.open
+          ? '<div><button type="button" class="linkish" data-act="close-shift" data-id="' + escapeAttr(r.employeeId) + '" data-name="' + escapeAttr(r.name) + '">Record missed clock-out</button></div>'
+          : '';
+        var gap = r.gapFlag ? '<span class="pill gap">Time gap</span> ' : '';
+        return '<div class="today-row"><div class="name">' + escapeHtml(r.name) + '</div>' +
+          '<div class="meta">' + escapeHtml(meta) + '</div>' +
+          gap + '<span class="pill ' + pill + '">' + escapeHtml(r.status) + '</span>' + close + '</div>';
+      }).join('');
+    }).catch(function (err) { setText('e-today', shortErr(err)); });
+    renderConfirm();
+  }
+
+  function askCloseShift(id, name) {
+    var extra = '<label for="close-reason">Reason</label><textarea id="close-reason" rows="2" maxlength="200"></textarea>' +
+      '<div class="etext" id="e-close-reason"></div>';
+    askConfirm('close-shift', 'Record a missed clock-out for ' + (name || id) + '?', function () {
+      var why = (($('close-reason') && $('close-reason').value) || '').trim();
+      if (!why) { setText('e-today', 'Give a reason for the missed clock-out'); return; }
+      api('closeShift', Object.assign({ employeeId: id, reason: why, device: state.device }, authPayload())).then(function (res) {
+        if (!res || !res.ok) { setText('e-today', (res && res.error) || 'Could not save'); return; }
+        loadToday();
+      }).catch(function (err) { setText('e-today', shortErr(err)); });
+    }, extra);
+    renderConfirm();
+  }
+
+  function loadPending() {
+    setText('e-pending', '');
+    var el = $('pending-list');
+    if (!state.online) { setText('e-pending', 'Reviewing leave needs internet'); if (el) el.innerHTML = ''; return; }
+    if (el) el.innerHTML = '<p class="hint">Loading\u2026</p>';
+    api('listPendingLeave', authPayload()).then(function (res) {
+      if (!res || !res.ok) { setText('e-pending', (res && res.error) || 'Could not load'); return; }
+      if (!res.leaves.length) { el.innerHTML = '<p class="hint">Nothing waiting for you.</p>'; return; }
+      el.innerHTML = res.leaves.map(function (l) {
+        return '<button type="button" class="leave-row" data-act="open-review" data-id="' + escapeAttr(l.leaveId) + '" style="width:100%">' +
+          '<div class="name">' + escapeHtml(l.name) + ' \u00b7 ' + escapeHtml(l.type) + '</div>' +
+          '<div class="meta">' + escapeHtml(l.start) + (l.start !== l.end ? ' to ' + escapeHtml(l.end) : '') +
+          (l.half ? ' \u00b7 ' + escapeHtml(l.half) : '') + ' \u00b7 ' + escapeHtml(String(l.days)) + ' day(s) \u00b7 ' + escapeHtml(l.outlet) + '</div>' +
+          '<span class="pill wait">' + escapeHtml(HR.leaveStatusLabel(l.status)) + '</span></button>';
+      }).join('');
+    }).catch(function (err) { setText('e-pending', shortErr(err)); });
+  }
+
+  function openReview(id) {
+    if (!state.online) return;
+    api('listPendingLeave', authPayload()).then(function (res) {
+      var found = null;
+      ((res && res.leaves) || []).forEach(function (l) { if (l.leaveId === id) found = l; });
+      if (!found) { setText('e-pending', 'That application is no longer waiting'); return; }
+      state.review = found;
+      if ($('review-reason')) $('review-reason').value = '';
+      setText('e-review', ''); setText('ok-review', '');
+      showScreen('review');
+    });
+  }
+
+  function renderReview() {
+    var el = $('review-detail');
+    var l = state.review;
+    if (!el) return;
+    if (!l) { el.innerHTML = '<p class="hint">Nothing to review.</p>'; return; }
+    el.innerHTML = '<div class="leave-row"><div class="name">' + escapeHtml(l.name) + ' \u00b7 ' + escapeHtml(l.type) + '</div>' +
+      '<div class="meta">' + escapeHtml(l.start) + (l.start !== l.end ? ' to ' + escapeHtml(l.end) : '') +
+      (l.half ? ' \u00b7 ' + escapeHtml(l.half) + ' half day' : '') + ' \u00b7 ' + escapeHtml(String(l.days)) + ' day(s)</div>' +
+      '<div class="meta">' + escapeHtml(l.outlet) + (l.reason ? ' \u00b7 ' + escapeHtml(l.reason) : '') + '</div>' +
+      '<span class="pill wait">' + escapeHtml(HR.leaveStatusLabel(l.status)) + '</span></div>';
+    renderConfirm();
+  }
+
+  function submitReview(decision) {
+    var why = ($('review-reason') && $('review-reason').value) || '';
+    if (decision === 'reject' && !String(why).trim()) {
+      setText('e-review', 'Give a reason for rejecting');
+      return;
+    }
+    if (!state.review) return;
+    setText('e-review', '');
+    api('reviewLeave', Object.assign({
+      leaveId: state.review.leaveId,
+      decision: decision,
+      reason: why
+    }, authPayload())).then(function (res) {
+      if (!res || !res.ok) { setText('e-review', (res && res.error) || 'Could not save'); return; }
+      setText('ok-review', decision === 'approve' ? 'Approved' : 'Rejected');
+      state.review = res.leave;
+      setTimeout(function () { showScreen('pending'); }, 600);
+    }).catch(function (err) { setText('e-review', shortErr(err)); });
+  }
+
+  function renderReports() {
+    document.getElementById('tab-attendance').className = 'tab-btn' + (state.reportTab === 'attendance' ? ' on' : '');
+    document.getElementById('tab-leave').className = 'tab-btn' + (state.reportTab === 'leave' ? ' on' : '');
+    var today = HR.malaysiaDate(new Date());
+    if ($('report-from') && !$('report-from').value) {
+      $('report-from').value = state.reportTab === 'leave' ? today.slice(0, 8) + '01' : today;
+    }
+    if ($('report-to') && !$('report-to').value) $('report-to').value = today;
+    var sel = $('report-outlet');
+    if (sel && !sel.options.length) {
+      var outs = allowedOutlets();
+      sel.innerHTML = '<option value="">All my outlets</option>' + outs.map(function (o) {
+        return '<option value="' + escapeAttr(o.name) + '">' + escapeHtml(o.name) + '</option>';
+      }).join('');
+    }
+    if (state.report) paintReport(state.report);
+  }
+
+  function runReport() {
+    setText('e-reports', '');
+    if (!state.online) { setText('e-reports', 'Reports need internet'); return; }
+    var action = state.reportTab === 'leave' ? 'leaveReport' : 'attendanceReport';
+    $('report-table').innerHTML = '<p class="hint">Loading\u2026</p>';
+    api(action, Object.assign({
+      from: $('report-from').value,
+      to: $('report-to').value,
+      outlet: $('report-outlet').value
+    }, authPayload())).then(function (res) {
+      if (!res || !res.ok) { setText('e-reports', (res && res.error) || 'Could not load'); $('report-table').innerHTML = ''; return; }
+      state.report = res;
+      paintReport(res);
+    }).catch(function (err) { setText('e-reports', shortErr(err)); });
+  }
+
+  function paintReport(res) {
+    var el = $('report-table');
+    if (!el) return;
+    if (state.reportTab === 'leave') {
+      var leaves = res.leaves || [];
+      if (!leaves.length) { el.innerHTML = '<p class="hint">No leave in this range.</p>'; return; }
+      el.innerHTML = '<table class="report"><thead><tr><th>Name</th><th>Type</th><th>Dates</th><th>Days</th><th>Status</th><th>Outlet</th></tr></thead><tbody>' +
+        leaves.map(function (l) {
+          return '<tr><td>' + escapeHtml(l.name) + '</td><td>' + escapeHtml(l.type) + '</td><td>' +
+            escapeHtml(l.start) + (l.start !== l.end ? ' \u2013 ' + escapeHtml(l.end) : '') + (l.half ? ' ' + escapeHtml(l.half) : '') +
+            '</td><td>' + escapeHtml(String(l.days)) + '</td><td>' + escapeHtml(HR.leaveStatusLabel(l.status)) +
+            '</td><td>' + escapeHtml(l.outlet) + '</td></tr>';
+        }).join('') + '</tbody></table>';
+      return;
+    }
+    var shifts = res.shifts || [];
+    if (!shifts.length) { el.innerHTML = '<p class="hint">No attendance in this range.</p>'; return; }
+    el.innerHTML = '<table class="report"><thead><tr><th>Date</th><th>Name</th><th>In</th><th>Out</th><th>Hours</th><th>Outlet</th><th></th></tr></thead><tbody>' +
+      shifts.map(function (s) {
+        var flags = (s.gapFlag ? ' Time gap' : '') + (s.longShift ? ' Long shift' : '') + (s.open ? ' Open' : '');
+        return '<tr class="' + (s.gapFlag || s.longShift ? 'gap' : '') + '"><td>' + escapeHtml(s.workDate) + '</td><td>' +
+          escapeHtml(s.name) + '</td><td>' + escapeHtml(s.clockIn ? HR.formatClock(s.clockIn) : '') + '</td><td>' +
+          escapeHtml(s.clockOut ? HR.formatClock(s.clockOut) : '') + '</td><td>' + escapeHtml(String(s.hours)) +
+          '</td><td>' + escapeHtml(s.outlet) + '</td><td>' + escapeHtml(flags) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  function downloadCsv() {
+    if (!state.report || !state.report.csv) { setText('e-reports', 'Show the report first, then download'); return; }
+    var name = (state.reportTab === 'leave' ? 'leave' : 'attendance') + '-' +
+      (state.report.from || '') + '-to-' + (state.report.to || '') + '.csv';
+    var blob = new Blob([state.report.csv], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.parentNode.removeChild(a); }, 500);
+  }
+
+  function loadStaffList() {
+    setText('e-staff', '');
+    var el = $('staff-list');
+    if (!state.online) { setText('e-staff', 'The staff list needs internet'); if (el) el.innerHTML = ''; return; }
+    if (el) el.innerHTML = '<p class="hint">Loading\u2026</p>';
+    api('listStaff', authPayload()).then(function (res) {
+      if (!res || !res.ok) { setText('e-staff', (res && res.error) || 'Could not load'); return; }
+      el.innerHTML = (res.staff || []).map(function (s) {
+        return '<div class="staff-row"><div class="name">' + escapeHtml(s.name) + ' \u00b7 ' + escapeHtml(s.id) + '</div>' +
+          '<div class="meta">' + escapeHtml(s.role) + ' \u00b7 ' + escapeHtml(s.outlets || 'All') +
+          ' \u00b7 ' + escapeHtml(HR.regionLabel(s.region)) +
+          (s.supervisorOf ? ' \u00b7 Supervisor of ' + escapeHtml(s.supervisorOf) : '') + '</div></div>';
+      }).join('') || '<p class="hint">No staff to show.</p>';
+    }).catch(function (err) { setText('e-staff', shortErr(err)); });
+  }
+
+  /* ---------- API / sync / storage ---------- */
+  function canGas() {
+    return mode !== 'standalone' && typeof google !== 'undefined' && google.script && google.script.run;
+  }
+  function apiUrl() {
+    return HR.resolveApiUrl(state.apiUrl || localStorage.getItem(LS_URL) || '');
+  }
+  function api(action, payload) {
+    payload = payload || {};
+    if (canGas()) return gasRun(action, payload);
+    var url = apiUrl();
+    if (!url || HR.isApiUrlUnset(url)) return Promise.reject(new Error('Sheet link not set yet'));
+    if (action === 'getConfig' || action === 'config' || action === 'ping') {
+      var q = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'action=' + encodeURIComponent(action === 'getConfig' ? 'config' : action);
+      return fetch(q, { method: 'GET', credentials: 'omit' }).then(readJson);
+    }
+    var body = {};
+    Object.keys(payload).forEach(function (k) { body[k] = payload[k]; });
+    body.action = action === 'getConfig' ? 'config' : action;
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body),
+      credentials: 'omit'
+    }).then(readJson);
+  }
+  function readJson(res) {
+    return res.text().then(function (t) {
+      try { return JSON.parse(t); }
+      catch (e) { throw new Error('Unexpected response from the server'); }
+    });
+  }
+  function gasRun(action, payload) {
+    return new Promise(function (resolve, reject) {
+      var runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+      if (action === 'getConfig' || action === 'config' || action === 'ping') runner.getConfig();
+      else if (action === 'checkLogin' || action === 'login') runner.checkLogin(payload);
+      else if (action === 'syncPunches') runner.syncPunches(payload);
+      else if (action === 'todayStatus') runner.todayStatus(payload);
+      else if (action === 'closeShift') runner.closeShift(payload);
+      else if (action === 'applyLeave') runner.applyLeave(payload);
+      else if (action === 'listMyLeave') runner.listMyLeave(payload);
+      else if (action === 'cancelLeave') runner.cancelLeave(payload);
+      else if (action === 'listPendingLeave') runner.listPendingLeave(payload);
+      else if (action === 'reviewLeave') runner.reviewLeave(payload);
+      else if (action === 'attendanceReport') runner.attendanceReport(payload);
+      else if (action === 'leaveReport') runner.leaveReport(payload);
+      else if (action === 'listStaff') runner.listStaff(payload);
+      else reject(new Error('Unknown action'));
+    });
+  }
+
+  function shortErr(err) {
+    var m = String(err && err.message ? err.message : err || 'Something went wrong');
+    if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'No internet';
+    return m;
+  }
+
+  function refreshConfig(silent) {
+    if (!state.online && !canGas()) {
+      if (!silent) setBanner('No internet. Using the staff list saved on this phone.', 'warn');
+      return Promise.resolve(false);
+    }
+    if (!isApiReady() && mode === 'standalone') {
+      if (!silent) setBanner('Sheet link not set yet', 'warn');
+      return Promise.resolve(false);
+    }
+    return api('getConfig', {}).then(function (cfg) {
+      if (!cfg || !cfg.ok) throw new Error((cfg && cfg.error) || 'Could not load');
+      state.config = sanitizeConfig({
+        outlets: cfg.outlets || [],
+        staff: cfg.staff || [],
+        leaveTypes: cfg.leaveTypes || [],
+        pinSalt: cfg.pinSalt || '',
+        fetchedAt: new Date().toISOString()
+      });
+      cacheConfig(state.config);
+      if (state.screen === 'login') renderLogin();
+      return true;
+    }).catch(function (err) {
+      if (!silent) setBanner(shortErr(err), 'bad');
+      return false;
+    });
+  }
+
+  function sanitizeConfig(cfg) {
+    if (!cfg || typeof cfg !== 'object') return { outlets: [], staff: [], leaveTypes: [], pinSalt: '', fetchedAt: null };
+    return {
+      outlets: cfg.outlets || [],
+      staff: HR.publicStaffView(cfg.staff || []),
+      leaveTypes: cfg.leaveTypes || [],
+      pinSalt: cfg.pinSalt || '',
+      fetchedAt: cfg.fetchedAt || null
+    };
+  }
+  function cacheConfig(cfg) {
+    cfg = sanitizeConfig(cfg);
+    try { localStorage.setItem(LS_CONFIG, JSON.stringify(cfg)); } catch (e) {}
+    if (!db) return;
+    idbOp('meta', 'readwrite', function (st) { return st.put(cfg, 'config'); }).catch(function () {});
+  }
+  function loadCachedConfig() {
+    var fromLs = null;
+    try { fromLs = JSON.parse(localStorage.getItem(LS_CONFIG) || 'null'); } catch (e) { fromLs = null; }
+    if (fromLs) state.config = sanitizeConfig(fromLs);
+    if (!db) return Promise.resolve();
+    return idbOp('meta', 'readonly', function (st) { return st.get('config'); }).then(function (cfg) {
+      if (cfg) state.config = sanitizeConfig(cfg);
+    }).catch(function () {});
+  }
+
+  function syncPending() {
+    if (state.syncing) return Promise.resolve();
+    if (!state.online && !canGas()) return Promise.resolve();
+    if (!isApiReady() && mode === 'standalone') return Promise.resolve();
+    state.syncing = true;
+    return Promise.all([loadPendingOf('punch'), loadPendingOf('leave')]).then(function (parts) {
+      var punches = parts[0].map(function (r) { return r.item; });
+      var leaves = parts[1].map(function (r) { return r.item; });
+      var jobs = [];
+      if (punches.length) {
+        jobs.push(api('syncPunches', { punches: punches }).then(function (res) {
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Sync failed');
+          return Promise.all((res.results || []).map(function (r) {
+            return markStatus('punch', r.punchId, r.ok ? 'synced' : 'rejected', r.error || '');
+          }));
+        }));
+      }
+      leaves.forEach(function (leave) {
+        jobs.push(api('applyLeave', Object.assign({ leave: leave }, authPayloadForLeave(leave))).then(function (res) {
+          if (res && (res.ok || res.duplicate)) return markStatus('leave', leave.leaveId, 'synced', '');
+          return markStatus('leave', leave.leaveId, 'rejected', (res && res.error) || 'Rejected');
+        }));
+      });
+      return Promise.all(jobs);
+    }).catch(function (err) {
+      setBanner(shortErr(err), 'bad');
+    }).then(function () {
+      state.syncing = false;
+      return refreshPendingCount();
+    }).then(function () { renderChrome(); });
+  }
+
+  function authPayloadForLeave(leave) {
+    // Offline-queued leave from this phone: use the current session hash if it is the same person.
+    if (state.user && state.user.id === leave.employeeId) return authPayload();
+    return { pinHash: state.config.pinSalt ? HR.hashPin(leave.employeeId, state.config.pinSalt) : '', deviceId: state.deviceId };
+  }
+
+  function openDb() {
+    if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+    return new Promise(function (resolve) {
+      try {
+        var req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = function (e) {
+          var d = e.target.result;
+          if (!d.objectStoreNames.contains('queue')) {
+            var s = d.createObjectStore('queue', { keyPath: 'id' });
+            s.createIndex('kind', 'kind', { unique: false });
+            s.createIndex('status', 'status', { unique: false });
+          }
+          if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta');
+        };
+        req.onsuccess = function () { db = req.result; resolve(db); };
+        req.onerror = function () { db = null; resolve(null); };
+      } catch (e) { resolve(null); }
+    });
+  }
+  function idbOp(store, modeName, fn) {
+    return new Promise(function (resolve, reject) {
+      if (!db) return reject(new Error('no db'));
+      var tx = db.transaction(store, modeName);
+      var st = tx.objectStore(store);
+      var req = fn(st);
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+  }
+  function lsQueue() {
+    try { return JSON.parse(localStorage.getItem(LS_QUEUE) || '[]'); } catch (e) { return []; }
+  }
+  function lsWrite(rows) { localStorage.setItem(LS_QUEUE, JSON.stringify(rows)); }
+
+  function queueItem(kind, item) {
+    var rec = {
+      id: kind === 'punch' ? item.punchId : item.leaveId,
+      kind: kind,
+      status: 'pending',
+      item: item,
+      savedAt: new Date().toISOString(),
+      error: '',
+      attempts: 0
+    };
+    if (!db) {
+      var rows = lsQueue().filter(function (r) { return r.id !== rec.id; });
+      rows.push(rec);
+      lsWrite(rows);
+      return Promise.resolve(rec);
+    }
+    return idbOp('queue', 'readwrite', function (st) { return st.put(rec); }).then(function () { return rec; });
+  }
+  function loadQueue() {
+    if (!db) return Promise.resolve(lsQueue());
+    return idbOp('queue', 'readonly', function (st) { return st.getAll(); }).then(function (rows) {
+      return rows || [];
+    }).catch(function () { return lsQueue(); });
+  }
+  function loadPendingOf(kind) {
+    return loadQueue().then(function (rows) {
+      return rows.filter(function (r) {
+        return r.kind === kind && (r.status === 'pending' || r.status === 'error');
+      });
+    });
+  }
+  function markStatus(kind, id, status, error) {
+    return loadQueue().then(function (rows) {
+      var rec = null;
+      rows.forEach(function (r) { if (r.id === id && r.kind === kind) rec = r; });
+      if (!rec) return;
+      rec.status = status;
+      rec.error = error || '';
+      rec.attempts = (rec.attempts || 0) + 1;
+      if (status === 'synced') rec.syncedAt = new Date().toISOString();
+      if (!db) { lsWrite(rows); return; }
+      return idbOp('queue', 'readwrite', function (st) { return st.put(rec); });
+    });
+  }
+  function refreshPendingCount() {
+    return loadQueue().then(function (rows) {
+      state.pendingCount = rows.filter(function (r) {
+        return r.status === 'pending' || r.status === 'error' || r.status === 'rejected';
+      }).length;
+      renderChrome();
+    });
+  }
+  function loadLocalPunches() {
+    return loadQueue().then(function (rows) {
+      return rows.filter(function (r) { return r.kind === 'punch' && r.status !== 'cancelled'; });
+    });
+  }
+  function loadLocalLeaves() {
+    return loadQueue().then(function (rows) {
+      return rows.filter(function (r) { return r.kind === 'leave'; });
+    });
+  }
+  function loadAllKnownPunches() {
+    return loadLocalPunches().then(function (rows) {
+      return rows.filter(function (r) { return r.status !== 'rejected'; }).map(function (r) { return r.item; });
+    });
+  }
+  function loadAllKnownLeaves() {
+    return loadLocalLeaves().then(function (rows) {
+      return rows.filter(function (r) { return r.status !== 'rejected' && r.status !== 'cancelled'; })
+        .map(function (r) {
+          var item = r.item;
+          if (r.status === 'cancelled' || (item && item.status === HR.LEAVE_CANCELLED)) return null;
+          return item;
+        }).filter(Boolean);
+    });
+  }
+
+  return { boot: boot };
+})();
+
+
+HR_APP.boot({ mode: "standalone" });
+</script>
+</body>
+</html>

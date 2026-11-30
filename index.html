@@ -278,6 +278,7 @@ label { display: block; font-size: 13px; font-weight: 700; margin: 12px 0 4px; }
 .home-tile .title { font-size: 18px; }
 .home-tile .go { font-size: 13px; font-weight: 600; color: var(--accent); }
 .quick-links { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.quick-links[hidden], .status-card[hidden] { display: none !important; }
 
 .balance-row {
   display: grid;
@@ -381,6 +382,64 @@ table.report tr.gap { background: #fffbeb; }
   .balance-row { grid-template-columns: repeat(4, 1fr); }
 }
 
+.camera-panel {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+  margin-top: 12px;
+}
+.camera-panel[hidden] { display: none !important; }
+.camera-panel h2 { margin: 0 0 4px; font-size: 18px; }
+.camera-frame {
+  position: relative;
+  background: #0f172a;
+  border-radius: 12px;
+  overflow: hidden;
+  aspect-ratio: 3 / 4;
+  max-height: 46vh;
+  margin: 10px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.camera-frame video,
+.camera-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.camera-frame video[hidden],
+.camera-frame img[hidden] { display: none !important; }
+.thumb-cell { white-space: nowrap; }
+.thumb-wrap {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  vertical-align: middle;
+}
+.thumb-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  background: none;
+  min-width: 0;
+  min-height: 0;
+}
+.thumb {
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #e2e8f0;
+  display: block;
+}
+.thumb-lbl { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+.thumb-missing { font-size: 11px; color: var(--muted); }
+
 body.is-test {
   --accent: #ea580c;
   --accent-press: #c2410c;
@@ -419,30 +478,7 @@ body.is-test { padding-top: 32px; box-sizing: border-box; }
 <div id="app">
 
   <section id="screen-setup" class="screen">
-    <div class="center-wrap">
-      <form class="card" id="form-setup" autocomplete="off">
-        <h1>Phone setup</h1>
-        <p class="hint">Give this phone a name, for example <b>Aina phone</b>. You only have to do this once. Clock-ins are saved with this name.</p>
-        <div id="setup-url-wrap" style="display:none">
-          <label for="setup-url">Google Sheet link (Apps Script web app URL)</label>
-          <input id="setup-url" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
-          <p class="hint">Only change this if the sheet link has moved.</p>
-          <div class="etext" id="e-setup-url"></div>
-        </div>
-        <div class="actions">
-          <button type="button" class="btn-secondary" data-act="load-outlets">Load outlets</button>
-        </div>
-        <label for="setup-device">Phone name</label>
-        <input id="setup-device" type="text" maxlength="40" placeholder="e.g. Aina phone" autocomplete="off">
-        <div class="etext" id="e-setup-device"></div>
-        <div class="etext" id="e-setup"></div>
-        <p class="oktext" id="ok-setup"></p>
-        <div class="actions">
-          <button type="submit" class="btn-primary" data-act="save-setup">Save and continue</button>
-          <button type="button" class="btn-secondary" data-act="setup-cancel" id="btn-setup-cancel" style="display:none">Cancel</button>
-        </div>
-      </form>
-    </div>
+    <!-- Phone-name setup was removed in v2. First setup is the login keypad (bind to a staff ID). -->
   </section>
 
   <section id="screen-login" class="screen">
@@ -451,6 +487,12 @@ body.is-test { padding-top: 32px; box-sizing: border-box; }
       <div class="card" style="max-width:420px">
         <h1 id="login-title">Login</h1>
         <p class="hint" id="login-prompt" style="text-align:center;margin-top:0">Enter your 5-digit employee ID</p>
+        <div id="setup-url-wrap" style="display:none">
+          <label for="setup-url">Google Sheet link (Apps Script web app URL)</label>
+          <input id="setup-url" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+          <p class="hint">Only change this if the sheet link has moved.</p>
+          <div class="etext" id="e-setup-url"></div>
+        </div>
         <div class="pin-dots" id="pin-dots" aria-label="Employee ID">
           <span></span><span></span><span></span><span></span><span></span>
         </div>
@@ -473,7 +515,7 @@ body.is-test { padding-top: 32px; box-sizing: border-box; }
         <div class="login-foot">
           <button type="button" class="linkish subtle" data-act="whatsnew-open" id="btn-whatsnew">What&rsquo;s new</button>
           <button type="button" class="linkish subtle" data-act="refresh-config">Refresh staff list</button>
-          <button type="button" class="linkish subtle" data-act="change-device" id="btn-change-device">Change phone name</button>
+          <button type="button" class="linkish subtle" data-act="change-staff" id="btn-change-staff">Change staff</button>
           <button type="button" class="linkish subtle" data-act="unlock-cancel" id="btn-unlock-cancel" style="display:none">Cancel</button>
         </div>
       </div>
@@ -492,6 +534,24 @@ body.is-test { padding-top: 32px; box-sizing: border-box; }
       <div class="etext" id="e-home"></div>
       <p class="oktext" id="ok-home"></p>
       <div id="home-confirm" class="onpage-confirm" hidden></div>
+      <div id="camera-panel" class="camera-panel" hidden>
+        <h2 id="camera-title">Clock in photo</h2>
+        <p class="hint" id="camera-hint">A photo of you is required. Face the camera.</p>
+        <div class="camera-frame">
+          <video id="camera-video" autoplay playsinline muted hidden></video>
+          <canvas id="camera-canvas" hidden></canvas>
+          <img id="camera-preview" alt="Your clock photo" hidden>
+        </div>
+        <div class="etext" id="e-camera"></div>
+        <input id="camera-file" type="file" accept="image/*" capture="user" hidden>
+        <div class="actions row-actions" id="camera-actions">
+          <button type="button" class="btn-primary" data-act="camera-take" id="btn-camera-take">Take photo</button>
+          <button type="button" class="btn-primary" data-act="camera-use" id="btn-camera-use" hidden>Use photo</button>
+          <button type="button" class="btn-secondary" data-act="camera-retake" id="btn-camera-retake" hidden>Retake</button>
+          <button type="button" class="btn-secondary" data-act="camera-pick" id="btn-camera-pick" hidden>Choose photo</button>
+          <button type="button" class="btn-secondary" data-act="camera-cancel" id="btn-camera-cancel">Cancel</button>
+        </div>
+      </div>
       <div class="quick-links" id="home-links"></div>
     </div>
   </section>
@@ -676,9 +736,17 @@ var HR = (function () {
   var LOGIN_LOCK_MS = 5 * 60 * 1000;
   var MAX_DEVICE_LEN = 40;
   var ROLE_STAFF_NAME = 'Staff';
+  var STAFF_ACTIVE = 'Active';
+  var STAFF_LEFT = 'Left';
+  var STAFF_INACTIVE_MESSAGE = 'This ID is no longer active. Please see your manager.';
   var SCREEN_FOR_ROLE = { Cashier: 'home', Supervisor: 'supervisor', Manager: 'manager' };
   var PUNCH_IN = 'In';
   var PUNCH_OUT = 'Out';
+  var PHOTO_MAX_EDGE = 480;
+  var PHOTO_TARGET_BYTES = 50 * 1024;
+  var PHOTO_MAX_BYTES = 120 * 1024;
+  var PHOTO_MIN_BYTES = 800;
+  var MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var HALF_NONE = '';
   var HALF_AM = 'AM';
   var HALF_PM = 'PM';
@@ -712,6 +780,33 @@ var HR = (function () {
     var s = String(v == null ? '' : v).trim().toUpperCase();
     if (s === '') return true;
     return !(s === 'FALSE' || s === 'NO' || s === '0');
+  }
+
+  function canonStaffStatus(v) {
+    if (v === true || v === 1) return STAFF_ACTIVE;
+    if (v === false || v === 0) return STAFF_LEFT;
+    var s = String(v == null ? '' : v).trim().toLowerCase();
+    if (!s) return STAFF_ACTIVE;
+    if (s === 'left' || s === 'inactive' || s === 'no' || s === 'n' || s === 'false' || s === '0' || s === 'off' || s === 'resigned') {
+      return STAFF_LEFT;
+    }
+    return STAFF_ACTIVE;
+  }
+
+  function isStaffActive(v) {
+    if (v && typeof v === 'object') return canonStaffStatus(v.active != null ? v.active : v.status) === STAFF_ACTIVE;
+    return canonStaffStatus(v) === STAFF_ACTIVE;
+  }
+
+  function primaryOutlet(person, outlets) {
+    if (!person) return '';
+    if (isAllOutlets(person.outlets)) {
+      var list = outlets || [];
+      if (list[0] && typeof list[0] === 'object') return String(list[0].name || '').trim();
+      return String(list[0] || '').trim();
+    }
+    var names = parseList(person.outlets);
+    return names[0] || '';
   }
 
   function parseList(s) {
@@ -1102,8 +1197,8 @@ var HR = (function () {
   /**
    * Offline staff login against the hashed list cached on the device.
    * Staff list items have pinHash (never a plain ID). Managers and
-   * supervisors are not in that list. Personal phones are not locked
-   * to one outlet at login.
+   * supervisors are not in that list. Inactive staff stay in the list
+   * with active: false so a cached phone can show the right message.
    */
   function checkStaffLogin(pin, staffList, salt) {
     var p = String(pin == null ? '' : pin).trim();
@@ -1116,6 +1211,7 @@ var HR = (function () {
       if (!s || !String(s.name || '').trim()) continue;
       if (String(s.pinHash || '').toLowerCase() !== hash) continue;
       if (canonRole(s.role) !== 'Cashier') continue;
+      if (!isStaffActive(s)) return { ok: false, reason: 'inactive', error: STAFF_INACTIVE_MESSAGE };
       return {
         ok: true,
         source: 'staff',
@@ -1124,7 +1220,8 @@ var HR = (function () {
         role: 'Cashier',
         screen: 'home',
         outlets: s.outlets,
-        region: canonRegion(s.region)
+        region: canonRegion(s.region),
+        active: true
       };
     }
     return { ok: false, reason: 'wrong' };
@@ -1135,6 +1232,10 @@ var HR = (function () {
     if (reason === 'offline-manager') return 'Manager login needs internet';
     if (reason === 'offline-supervisor') return 'Supervisor login needs internet';
     if (reason === 'locked') return 'Too many tries. Try again in 5 minutes.';
+    if (reason === 'inactive') return STAFF_INACTIVE_MESSAGE;
+    if (reason === 'bound') return 'This phone is set up for another staff member. Use Change staff (needs internet).';
+    if (reason === 'offline-bind') return 'Setting up this phone needs internet.';
+    if (reason === 'offline-change-staff') return 'Change staff needs internet.';
     return 'Wrong code';
   }
 
@@ -1145,7 +1246,8 @@ var HR = (function () {
         pinHash: s.pinHash || '',
         outlets: s.outlets,
         role: canonRole(s.role),
-        region: canonRegion(s.region)
+        region: canonRegion(s.region),
+        active: isStaffActive(s)
       };
     }).filter(function (s) { return String(s.name || '').trim(); });
   }
@@ -1231,6 +1333,47 @@ var HR = (function () {
     return Math.round((ms / 3600000) * 100) / 100;
   }
 
+  function stripPhotoBase64(s) {
+    var t = String(s == null ? '' : s).trim();
+    var m = t.match(/^data:image\/[a-zA-Z0-9+.-]+;base64,([\s\S]+)$/);
+    t = m ? m[1] : t;
+    return t.replace(/\s+/g, '');
+  }
+
+  function photoByteLength(s) {
+    var b64 = stripPhotoBase64(s);
+    if (!b64) return 0;
+    var pad = 0;
+    if (b64.slice(-2) === '==') pad = 2;
+    else if (b64.slice(-1) === '=') pad = 1;
+    return Math.max(0, Math.floor(b64.length * 3 / 4) - pad);
+  }
+
+  function hasPhotoPayload(punch) {
+    if (!punch || typeof punch !== 'object') return false;
+    if (String(punch.photoFileId || '').trim()) return true;
+    return photoByteLength(punch.photoBase64 || punch.photo || '') >= PHOTO_MIN_BYTES;
+  }
+
+  function photoTooLarge(punch) {
+    if (!punch || typeof punch !== 'object') return false;
+    return photoByteLength(punch.photoBase64 || punch.photo || '') > PHOTO_MAX_BYTES;
+  }
+
+  function photoStampText(punch) {
+    punch = punch || {};
+    var name = String(punch.name || '').trim() || 'Staff';
+    var type = canonPunchType(punch.type) || '';
+    var when = parseIsoOrDate(punch.deviceAt) || new Date();
+    var p = malaysiaParts(when);
+    var h = p.hh % 12;
+    if (h === 0) h = 12;
+    var ampm = p.hh >= 12 ? 'PM' : 'AM';
+    var mon = MONTH_SHORT[p.m - 1] || p.m;
+    var whenText = p.day + ' ' + mon + ' ' + p.y + ' ' + h + ':' + pad2(p.mm) + ' ' + ampm;
+    return name + (type ? ' \u00b7 ' + type : '') + ' \u00b7 ' + whenText;
+  }
+
   function validatePunch(punch, ctx) {
     ctx = ctx || {};
     if (!punch || typeof punch !== 'object') return fail('punch', 'Missing punch');
@@ -1247,14 +1390,19 @@ var HR = (function () {
     var deviceAt = parseIsoOrDate(punch.deviceAt);
     if (!deviceAt) return fail('deviceAt', 'Missing clock time');
     var device = cleanDeviceName(punch.device);
-    if (!device) return fail('device', 'Missing device name');
 
     var staff = ctx.staff || [];
     var person = null;
     for (var i = 0; i < staff.length; i++) {
       if (normalizePin(staff[i].id || staff[i].pin) === employeeId) { person = staff[i]; break; }
     }
-    if (ctx.staff && ctx.staff.length && !person) return fail('employeeId', 'Unknown employee ID');
+    if (ctx.staff && ctx.staff.length && !person) {
+      if (ctx.requireActive !== false) return fail('active', STAFF_INACTIVE_MESSAGE);
+      return fail('employeeId', 'Unknown employee ID');
+    }
+    if (person && ctx.requireActive !== false && !isStaffActive(person)) {
+      return fail('active', STAFF_INACTIVE_MESSAGE);
+    }
     if (person && String(person.name || '').trim() && String(person.name).trim().toLowerCase() !== name.toLowerCase()) {
       return fail('name', 'Name does not match this ID');
     }
@@ -1293,6 +1441,11 @@ var HR = (function () {
       longShift = shiftLengthMs(open.deviceAt, deviceAt) > LONG_SHIFT_MS;
     }
 
+    if (ctx.requirePhoto !== false) {
+      if (photoTooLarge(punch)) return fail('photo', 'Photo is too large. Take it again.');
+      if (!hasPhotoPayload(punch)) return fail('photo', 'A photo is required to clock in or out');
+    }
+
     return {
       ok: true,
       punch: {
@@ -1311,7 +1464,9 @@ var HR = (function () {
         lat: punch.lat == null || punch.lat === '' ? '' : Number(punch.lat),
         lng: punch.lng == null || punch.lng === '' ? '' : Number(punch.lng),
         accuracy: punch.accuracy == null || punch.accuracy === '' ? '' : Number(punch.accuracy),
-        remark: String(punch.remark || '').trim().slice(0, 200)
+        remark: String(punch.remark || '').trim().slice(0, 200),
+        photoFileId: String(punch.photoFileId || '').trim(),
+        photoUrl: String(punch.photoUrl || '').trim()
       }
     };
   }
@@ -1349,7 +1504,8 @@ var HR = (function () {
     for (var i = 0; i < staff.length; i++) {
       if (normalizePin(staff[i].id || staff[i].pin) === employeeId) { person = staff[i]; break; }
     }
-    if (ctx.staff && ctx.staff.length && !person) return fail('employeeId', 'Unknown employee ID');
+    if (ctx.staff && ctx.staff.length && !person) return fail('active', STAFF_INACTIVE_MESSAGE);
+    if (person && ctx.requireActive !== false && !isStaffActive(person)) return fail('active', STAFF_INACTIVE_MESSAGE);
     if (person && !staffAllowedAt(person, outlet)) return fail('outlet', 'Not assigned to this outlet');
 
     var existing = ctx.applications || [];
@@ -1519,7 +1675,11 @@ var HR = (function () {
             hours: open ? hoursBetween(open.deviceAt, p.deviceAt) : '',
             open: false,
             gapFlag: !!(p.gapFlag || (open && open.gapFlag)),
-            longShift: !!(p.longShift || (open && shiftLengthMs(open.deviceAt, p.deviceAt) > LONG_SHIFT_MS))
+            longShift: !!(p.longShift || (open && shiftLengthMs(open.deviceAt, p.deviceAt) > LONG_SHIFT_MS)),
+            clockInPunchId: open ? (open.punchId || '') : '',
+            clockOutPunchId: p.punchId || '',
+            clockInPhotoId: open ? (open.photoFileId || '') : '',
+            clockOutPhotoId: p.photoFileId || ''
           });
           open = null;
         }
@@ -1535,7 +1695,11 @@ var HR = (function () {
           hours: '',
           open: true,
           gapFlag: !!open.gapFlag,
-          longShift: false
+          longShift: false,
+          clockInPunchId: open.punchId || '',
+          clockOutPunchId: '',
+          clockInPhotoId: open.photoFileId || '',
+          clockOutPhotoId: ''
         });
       }
     });
@@ -1556,8 +1720,19 @@ var HR = (function () {
     return u.indexOf(realTok) >= 0 || u.indexOf(testTok) >= 0;
   }
 
-  var APP_VERSION = 1;
+  var APP_VERSION = 2;
   var RELEASE_NOTES = [
+    {
+      version: 2,
+      date: '2026-11-30',
+      notes: [
+        'Clock in and clock out now need a photo of you. The camera opens on the page. You can retake it before you use it. Location is still optional.',
+        'If the camera is blocked, a short red message tells you how to allow it, and you can choose a photo instead. Supervisors and managers can see the photo on the attendance report for their outlets only. Photos are not shared publicly.',
+        'This phone is set up once with your employee ID. You do not give it a name. Clock in uses the outlet on your Staff record. A manager or supervisor can still log in here.',
+        'Use Change staff on the login page if the phone should belong to someone else (needs internet).',
+        'If someone has left, their ID is marked Left on the Staff tab. The phone will stop clock-ins and leave, and will ask them to see the manager.'
+      ]
+    },
     {
       version: 1,
       date: '2026-11-30',
@@ -1628,8 +1803,15 @@ var HR = (function () {
     LOGIN_MAX_FAILS: LOGIN_MAX_FAILS,
     LOGIN_LOCK_MS: LOGIN_LOCK_MS,
     ROLE_STAFF_NAME: ROLE_STAFF_NAME,
+    STAFF_ACTIVE: STAFF_ACTIVE,
+    STAFF_LEFT: STAFF_LEFT,
+    STAFF_INACTIVE_MESSAGE: STAFF_INACTIVE_MESSAGE,
     PUNCH_IN: PUNCH_IN,
     PUNCH_OUT: PUNCH_OUT,
+    PHOTO_MAX_EDGE: PHOTO_MAX_EDGE,
+    PHOTO_TARGET_BYTES: PHOTO_TARGET_BYTES,
+    PHOTO_MAX_BYTES: PHOTO_MAX_BYTES,
+    PHOTO_MIN_BYTES: PHOTO_MIN_BYTES,
     HALF_AM: HALF_AM,
     HALF_PM: HALF_PM,
     LEAVE_PENDING_SUPERVISOR: LEAVE_PENDING_SUPERVISOR,
@@ -1649,6 +1831,9 @@ var HR = (function () {
     fail: fail,
     isTruthyFlag: isTruthyFlag,
     isActiveFlag: isActiveFlag,
+    canonStaffStatus: canonStaffStatus,
+    isStaffActive: isStaffActive,
+    primaryOutlet: primaryOutlet,
     parseList: parseList,
     isAllOutlets: isAllOutlets,
     outletsOverlap: outletsOverlap,
@@ -1702,6 +1887,11 @@ var HR = (function () {
     gapFlag: gapFlag,
     shiftLengthMs: shiftLengthMs,
     hoursBetween: hoursBetween,
+    stripPhotoBase64: stripPhotoBase64,
+    photoByteLength: photoByteLength,
+    hasPhotoPayload: hasPhotoPayload,
+    photoTooLarge: photoTooLarge,
+    photoStampText: photoStampText,
     validatePunch: validatePunch,
     validateLeaveApplication: validateLeaveApplication,
     canSeeOutlet: canSeeOutlet,
@@ -1735,6 +1925,9 @@ var HR_APP = (function () {
   var LS_URL = 'hr_test_api_url';
   var LS_DEVICE = 'hr_test_device';
   var LS_DEVICE_ID = 'hr_test_device_id';
+  var LS_BOUND_ID = 'hr_test_bound_id';
+  var LS_BOUND_NAME = 'hr_test_bound_name';
+  var LS_BOUND_ACTIVE = 'hr_test_bound_active';
   var LS_CONFIG = 'hr_test_config';
   var LS_FAILS = 'hr_test_login_fails';
   var DB_NAME = 'hr-test-db';
@@ -1756,6 +1949,10 @@ var HR_APP = (function () {
     user: null,
     device: '',
     deviceId: '',
+    boundId: '',
+    boundName: '',
+    boundActive: true,
+    loginNotice: '',
     apiUrl: '',
     config: { outlets: [], staff: [], leaveTypes: [], pinSalt: '', fetchedAt: null },
     online: typeof navigator === 'undefined' ? true : navigator.onLine,
@@ -1770,6 +1967,7 @@ var HR_APP = (function () {
     unlock: false,
     loginPurpose: 'session'
   };
+  var camera = { open: false, type: null, stream: null, raw: null, punch: null };
 
   function $(id) { return document.getElementById(id); }
   function pad(n) { return ('0' + n).slice(-2); }
@@ -1786,17 +1984,20 @@ var HR_APP = (function () {
     opts = opts || {};
     mode = opts.mode || 'standalone';
     state.apiUrl = localStorage.getItem(LS_URL) || '';
-    state.device = localStorage.getItem(LS_DEVICE) || '';
+    state.device = '';
     state.deviceId = localStorage.getItem(LS_DEVICE_ID) || '';
+    state.boundId = HR.normalizePin(localStorage.getItem(LS_BOUND_ID) || '');
+    state.boundName = localStorage.getItem(LS_BOUND_NAME) || '';
+    state.boundActive = localStorage.getItem(LS_BOUND_ACTIVE) !== '0';
     ensureDeviceId();
     initNotesSeen();
     window.addEventListener('online', function () { state.online = true; renderChrome(); syncPending(); });
     window.addEventListener('offline', function () { state.online = false; renderChrome(); });
     document.addEventListener('click', onClick);
-    var formSetup = $('form-setup');
-    if (formSetup) formSetup.addEventListener('submit', function (e) { e.preventDefault(); saveSetup(); });
     var formLeave = $('form-leave');
     if (formLeave) formLeave.addEventListener('submit', function (e) { e.preventDefault(); submitLeave(); });
+    var camFile = $('camera-file');
+    if (camFile) camFile.addEventListener('change', onCameraFile);
     var halfOn = $('leave-half-on');
     if (halfOn) halfOn.addEventListener('change', function () {
       $('leave-half-wrap').style.display = halfOn.checked ? 'block' : 'none';
@@ -1806,13 +2007,11 @@ var HR_APP = (function () {
     openDb().then(function () { return loadCachedConfig(); }).then(function () {
       return refreshPendingCount();
     }).then(function () {
-      if (!state.device) showScreen('setup');
-      else {
-        showScreen('login');
-        maybeShowWhatsNew();
-        renderLogin();
-        refreshConfig(true);
-      }
+      if (!state.boundId) state.loginPurpose = 'bind';
+      showScreen('login');
+      maybeShowWhatsNew();
+      renderLogin();
+      if (isApiReady()) refreshConfig(true);
       startClock();
       if (state.online) syncPending();
     });
@@ -1884,7 +2083,7 @@ var HR_APP = (function () {
   function initNotesSeen() {
     var raw = null;
     try { raw = localStorage.getItem(HR.LS_SEEN_NOTES); } catch (e) {}
-    var boot = HR.seenNotesAtBoot({ raw: raw, hasSetup: !!state.device, current: HR.APP_VERSION });
+    var boot = HR.seenNotesAtBoot({ raw: raw, hasSetup: !!state.boundId, current: HR.APP_VERSION });
     state.notesSeen = boot.seen;
     if (boot.fresh || boot.store != null) {
       try { localStorage.setItem(HR.LS_SEEN_NOTES, String(boot.store != null ? boot.store : boot.seen)); } catch (e) {}
@@ -1977,6 +2176,7 @@ var HR_APP = (function () {
 
   /* ---------- screens / chrome ---------- */
   function showScreen(name) {
+    if (name !== 'home') closeCamera();
     state.screen = name;
     var nodes = document.querySelectorAll('.screen');
     for (var i = 0; i < nodes.length; i++) {
@@ -2041,7 +2241,6 @@ var HR_APP = (function () {
       '</div>' +
       '<div class="idbar">' +
       '<span class="id-item"><i>Staff</i><b>' + who + (role ? ' \u00b7 ' + role : '') + '</b></span>' +
-      '<span class="id-item"><i>Phone</i><b>' + escapeHtml(state.device || '\u2014') + '</b></span>' +
       '<span class="id-item idclock"><i>Time</i><b>' + escapeHtml(HR.malaysiaDateTime(new Date())) + '</b></span>' +
       '</div>';
   }
@@ -2055,18 +2254,22 @@ var HR_APP = (function () {
     if (act === 'pin') pinKey(k);
     else if (act === 'pin-del') { state.pin = state.pin.slice(0, -1); renderLogin(); }
     else if (act === 'pin-clear') { state.pin = ''; renderLogin(); }
-    else if (act === 'load-outlets') loadOutlets();
-    else if (act === 'save-setup') { /* form submit */ }
     else if (act === 'setup-cancel') { state.unlock = false; showScreen('login'); }
-    else if (act === 'change-device') startUnlock();
-    else if (act === 'unlock-cancel') { state.unlock = false; state.loginPurpose = 'session'; state.pin = ''; renderLogin(); }
+    else if (act === 'change-staff') startChangeStaff();
+    else if (act === 'change-device') startChangeStaff();
+    else if (act === 'unlock-cancel') { state.unlock = false; state.loginPurpose = state.boundId ? 'session' : 'bind'; state.pin = ''; state.loginNotice = ''; renderLogin(); }
     else if (act === 'refresh-config') refreshConfig(false);
     else if (act === 'whatsnew-open') openWhatsNew();
     else if (act === 'whatsnew-ok') closeWhatsNew();
     else if (act === 'takeover') requestTakeover();
     else if (act === 'logout') doLogout();
-    else if (act === 'clock-in') tryClock(HR.PUNCH_IN);
-    else if (act === 'clock-out') askConfirm('clock-out', 'Clock out now?', function () { tryClock(HR.PUNCH_OUT); });
+    else if (act === 'clock-in') startClockPhoto(HR.PUNCH_IN);
+    else if (act === 'clock-out') startClockPhoto(HR.PUNCH_OUT);
+    else if (act === 'camera-take') takeCameraPhoto();
+    else if (act === 'camera-retake') retakeCameraPhoto();
+    else if (act === 'camera-use') useCameraPhoto();
+    else if (act === 'camera-pick') pickCameraFile();
+    else if (act === 'camera-cancel') cancelCamera();
     else if (act === 'confirm-yes') runConfirm();
     else if (act === 'confirm-no') clearConfirm();
     else if (act === 'open-home') showScreen('home');
@@ -2129,27 +2332,7 @@ var HR_APP = (function () {
     if (!el || !wrap) return;
     var saved = state.apiUrl || localStorage.getItem(LS_URL) || '';
     el.value = saved || HR.DEFAULT_API_URL;
-    wrap.style.display = state.unlock || HR.isApiUrlUnset(el.value) ? 'block' : 'none';
-  }
-  function showSetup() {
-    $('setup-device').value = state.device || '';
-    $('btn-setup-cancel').style.display = state.device ? 'block' : 'none';
-    fillSetupUrlField();
-    setText('e-setup', '');
-    setText('ok-setup', '');
-    showScreen('setup');
-  }
-  function loadOutlets() {
-    setText('e-setup', '');
-    setText('ok-setup', '');
-    rememberSetupUrl();
-    if (!isApiReady()) {
-      setText('e-setup', 'Sheet link not set yet');
-      return;
-    }
-    refreshConfig(false).then(function (ok) {
-      if (ok) setText('ok-setup', 'Outlets loaded. You can save and continue.');
-    });
+    wrap.style.display = HR.isApiUrlUnset(el.value) ? 'block' : 'none';
   }
   function rememberSetupUrl() {
     var el = $('setup-url');
@@ -2160,38 +2343,50 @@ var HR_APP = (function () {
       try { localStorage.setItem(LS_URL, url); } catch (e) {}
     }
   }
-  function saveSetup() {
-    setText('e-setup', '');
-    setText('e-setup-device', '');
-    rememberSetupUrl();
-    var name = HR.cleanDeviceName($('setup-device').value);
-    if (!name) { setText('e-setup-device', 'Give this phone a name'); return; }
-    state.device = name;
-    try { localStorage.setItem(LS_DEVICE, name); } catch (e) {}
+  function bindStaff(found) {
+    state.boundId = HR.normalizePin(found.id);
+    state.boundName = String(found.name || '').trim();
+    state.boundActive = found.active !== false;
+    try {
+      localStorage.setItem(LS_BOUND_ID, state.boundId);
+      localStorage.setItem(LS_BOUND_NAME, state.boundName);
+      localStorage.setItem(LS_BOUND_ACTIVE, state.boundActive ? '1' : '0');
+    } catch (e) {}
+  }
+  function startChangeStaff() {
     state.unlock = false;
-    showScreen('login');
-    maybeShowWhatsNew();
-    renderLogin();
-    refreshConfig(true);
-  }
-  function startUnlock() {
-    state.unlock = true;
-    state.loginPurpose = 'unlock';
+    state.loginPurpose = 'change-staff';
     state.pin = '';
-    setText('login-title', 'Manager login');
-    setText('login-prompt', 'Enter a manager ID to change the phone name or the sheet link');
-    $('btn-unlock-cancel').style.display = 'block';
+    state.loginNotice = '';
     renderLogin();
   }
-
+  function loginPromptCopy() {
+    if (state.loginPurpose === 'bind') {
+      return {
+        title: 'Set up this phone',
+        prompt: 'Enter your 5-digit employee ID. This needs internet once. The phone will be tied to you, and clock-ins will use the outlet on your Staff record.'
+      };
+    }
+    if (state.loginPurpose === 'change-staff') {
+      return {
+        title: 'Change staff',
+        prompt: 'Enter the new 5-digit employee ID. This needs internet. The phone will then be tied to that person.'
+      };
+    }
+    return { title: 'Login', prompt: 'Enter your 5-digit employee ID' };
+  }
   function renderLogin() {
     var dots = document.querySelectorAll('#pin-dots span');
     for (var i = 0; i < dots.length; i++) dots[i].className = i < state.pin.length ? 'on' : '';
-    if (state.loginPurpose !== 'unlock') {
-      setText('login-title', 'Login');
-      setText('login-prompt', 'Enter your 5-digit employee ID');
-      $('btn-unlock-cancel').style.display = 'none';
-    }
+    var copy = loginPromptCopy();
+    setText('login-title', copy.title);
+    setText('login-prompt', copy.prompt);
+    var cancel = $('btn-unlock-cancel');
+    if (cancel) cancel.style.display = state.loginPurpose === 'change-staff' ? 'block' : 'none';
+    var change = $('btn-change-staff') || $('btn-change-device');
+    if (change) change.style.display = state.boundId && state.loginPurpose === 'session' ? '' : 'none';
+    fillSetupUrlField();
+    if (state.loginNotice && !state.pin) setText('e-login', state.loginNotice);
     renderWhatsNew();
     renderChrome();
   }
@@ -2199,6 +2394,7 @@ var HR_APP = (function () {
   function pinKey(k) {
     if (state.pin.length >= HR.PIN_LENGTH) return;
     state.pin += String(k);
+    if (state.pin) state.loginNotice = '';
     renderLogin();
     if (state.pin.length === HR.PIN_LENGTH) tryLogin();
   }
@@ -2226,7 +2422,47 @@ var HR_APP = (function () {
   }
   function clearLock() { writeLock({ fails: 0 }); }
 
+  function isInactiveResult(res) {
+    if (!res) return false;
+    if (res.inactive || res.reason === 'inactive' || res.field === 'active') return true;
+    return /no longer active/i.test(String(res.error || ''));
+  }
+
+  function flagStaffInactive(msg) {
+    var text = msg || HR.STAFF_INACTIVE_MESSAGE;
+    state.boundActive = false;
+    try { localStorage.setItem(LS_BOUND_ACTIVE, '0'); } catch (e) {}
+    state.loginNotice = text;
+    state.user = null;
+    state.review = null;
+    state.confirm = null;
+    state.report = null;
+    state.pin = '';
+    state.loginPurpose = state.boundId ? 'session' : 'bind';
+    showScreen('login');
+    setText('e-login', text);
+  }
+
+  function boundOfflineLogin(pin) {
+    var offline = HR.checkStaffLogin(pin, state.config.staff, state.config.pinSalt);
+    if (offline.reason === 'inactive') return offline;
+    if (offline.ok && state.boundId && offline.id !== state.boundId) {
+      return { ok: false, reason: 'bound', error: HR.loginErrorText('bound') };
+    }
+    if (offline.ok && state.boundActive === false && offline.id === state.boundId) {
+      return { ok: false, reason: 'inactive', error: HR.STAFF_INACTIVE_MESSAGE };
+    }
+    return offline;
+  }
+
+  function finishLogin(res, rebind) {
+    clearLock();
+    if (rebind) bindStaff(res);
+    enterSession(res);
+  }
+
   function tryLogin() {
+    rememberSetupUrl();
     var pin = state.pin;
     state.pin = '';
     renderLogin();
@@ -2237,61 +2473,91 @@ var HR_APP = (function () {
     }
     setText('e-login', 'Checking\u2026');
     setText('ok-login', '');
-    if (state.loginPurpose === 'unlock') {
-      return tryOnlineLogin(pin, true).then(function (res) {
+    var purpose = state.loginPurpose;
+    if (purpose === 'bind' || purpose === 'change-staff') {
+      if (!state.online) {
+        setText('e-login', HR.loginErrorText(purpose === 'change-staff' ? 'offline-change-staff' : 'offline-bind'));
+        return;
+      }
+      return tryOnlineLogin(pin, false).then(function (res) {
+        if (isInactiveResult(res)) {
+          setText('e-login', (res && res.error) || HR.STAFF_INACTIVE_MESSAGE);
+          return;
+        }
         if (!res || !res.ok) {
           bumpLock();
           setText('e-login', (res && res.error) || HR.loginErrorText(res && res.reason));
           return;
         }
-        clearLock();
-        state.unlock = true;
-        state.loginPurpose = 'session';
-        showSetup();
+        finishLogin(res, true);
+      }).catch(function (err) {
+        bumpLock();
+        setText('e-login', shortErr(err));
       });
     }
     if (state.online) {
       return tryOnlineLogin(pin, false).then(function (res) {
-        if (res && res.ok) { clearLock(); enterSession(res); return; }
+        if (isInactiveResult(res)) { flagStaffInactive(res.error); return; }
+        if (res && res.ok) {
+          var role = HR.canonRole(res.role);
+          if (state.boundId && res.id !== state.boundId && role === 'Cashier') {
+            setText('e-login', HR.loginErrorText('bound'));
+            return;
+          }
+          finishLogin(res, false);
+          return;
+        }
         if (res && res.reason === 'locked') { setText('e-login', HR.loginErrorText('locked')); return; }
-        var offline = HR.checkStaffLogin(pin, state.config.staff, state.config.pinSalt);
-        if (offline.ok) { clearLock(); enterSession(offline); return; }
+        var offline = boundOfflineLogin(pin);
+        if (isInactiveResult(offline)) { flagStaffInactive(offline.error); return; }
+        if (offline.ok) { finishLogin(offline, false); return; }
         bumpLock();
         setText('e-login', (res && res.error) || HR.loginErrorText(res && res.reason));
       }).catch(function () {
-        var offline = HR.checkStaffLogin(pin, state.config.staff, state.config.pinSalt);
-        if (offline.ok) { clearLock(); enterSession(offline); return; }
+        var offline = boundOfflineLogin(pin);
+        if (isInactiveResult(offline)) { flagStaffInactive(offline.error); return; }
+        if (offline.ok) { finishLogin(offline, false); return; }
         bumpLock();
         setText('e-login', HR.loginErrorText('wrong') + '. ' + HR.loginErrorText('offline-manager'));
       });
     }
-    var offline = HR.checkStaffLogin(pin, state.config.staff, state.config.pinSalt);
-    if (offline.ok) { clearLock(); enterSession(offline); return; }
-    var maybeHash = state.config.pinSalt ? HR.hashPin(pin, state.config.pinSalt) : '';
-    // If it might be a manager/supervisor, say they need internet.
+    if (!state.boundId) {
+      setText('e-login', HR.loginErrorText('offline-bind'));
+      return;
+    }
+    var offline = boundOfflineLogin(pin);
+    if (isInactiveResult(offline)) { flagStaffInactive(offline.error); return; }
+    if (offline.ok) { finishLogin(offline, false); return; }
     bumpLock();
-    setText('e-login', HR.loginErrorText('wrong') + '. Supervisor or manager login needs internet.');
+    if (offline.reason === 'bound') setText('e-login', offline.error);
+    else setText('e-login', HR.loginErrorText('wrong') + '. Supervisor or manager login needs internet.');
   }
 
   function tryOnlineLogin(pin, mustBeManager) {
     if (!isApiReady() && mode === 'standalone') {
       return Promise.resolve({ ok: false, reason: 'wrong', error: 'Sheet link not set yet' });
     }
-    return api('checkLogin', {
-      pinHash: HR.hashPin(pin, state.config.pinSalt || ''),
-      deviceId: state.deviceId
-    }).then(function (res) {
-      if (!res || !res.ok) return res || { ok: false, reason: 'wrong' };
-      if (mustBeManager && HR.canonRole(res.role) !== 'Manager') {
-        return { ok: false, reason: 'forbidden', error: 'Manager code needed' };
-      }
-      res.id = res.id || pin;
-      return res;
-    });
+    var go = function () {
+      return api('checkLogin', {
+        pinHash: HR.hashPin(pin, state.config.pinSalt || ''),
+        deviceId: state.deviceId
+      }).then(function (res) {
+        if (!res || !res.ok) return res || { ok: false, reason: 'wrong' };
+        if (mustBeManager && HR.canonRole(res.role) !== 'Manager') {
+          return { ok: false, reason: 'forbidden', error: 'Manager code needed' };
+        }
+        res.id = res.id || pin;
+        return res;
+      });
+    };
+    if (state.config.pinSalt) return go();
+    return refreshConfig(true).then(function () { return go(); });
   }
 
   function enterSession(found) {
     setText('e-login', '');
+    state.loginNotice = '';
+    state.loginPurpose = 'session';
     state.user = {
       name: found.name,
       id: found.id,
@@ -2304,9 +2570,7 @@ var HR_APP = (function () {
     if (found.id && state.config.pinSalt) state.user.pinHash = HR.hashPin(found.id, state.config.pinSalt);
     showScreen(roleHome());
     syncPending();
-    if (state.online && (state.user.role === 'Supervisor' || state.user.role === 'Manager')) {
-      refreshConfig(true);
-    }
+    if (state.online) refreshConfig(true);
   }
 
   function doLogout() {
@@ -2315,6 +2579,7 @@ var HR_APP = (function () {
     state.confirm = null;
     state.report = null;
     state.pin = '';
+    state.loginPurpose = state.boundId ? 'session' : 'bind';
     showScreen('login');
   }
 
@@ -2336,8 +2601,12 @@ var HR_APP = (function () {
   function selectedOutlet(selectId) {
     var el = $(selectId);
     if (el && el.value) return el.value;
-    var list = allowedOutlets();
-    return list.length === 1 ? list[0].name : '';
+    return clockOutlet();
+  }
+
+  function clockOutlet() {
+    if (!state.user) return '';
+    return HR.primaryOutlet(state.user, state.config.outlets || []);
   }
 
   function renderHome() {
@@ -2349,16 +2618,10 @@ var HR_APP = (function () {
       // Prefer local+known; also consider only local pending+synced for immediate UI
       return loadAllKnownPunches().then(function (punches) {
         var shift = HR.openShift(punches, state.user.id);
-        var outlets = allowedOutlets();
-        var outletHtml = '';
-        if (outlets.length > 1) {
-          var cur = (shift && shift.outlet) || (outlets[0] && outlets[0].name) || '';
-          outletHtml = '<label for="clock-outlet">Outlet</label><select id="clock-outlet">' +
-            outlets.map(function (o) {
-              return '<option value="' + escapeAttr(o.name) + '"' + (o.name === cur ? ' selected' : '') + '>' +
-                escapeHtml(o.name) + '</option>';
-            }).join('') + '</select>';
-        }
+        var outlet = (shift && shift.outlet) || clockOutlet();
+        var outletHtml = outlet
+          ? '<p class="since" style="margin-top:0">Outlet: ' + escapeHtml(outlet) + '</p>'
+          : '';
         var btn = shift
           ? '<button type="button" class="btn-out" data-act="clock-out">Clock out</button>'
           : '<button type="button" class="btn-in" data-act="clock-in">Clock in</button>';
@@ -2370,7 +2633,8 @@ var HR_APP = (function () {
           '<div class="state ' + (shift ? 'in' : 'out') + '">' + (shift ? 'IN' : 'OUT') + '</div>' +
           '<div class="since">' + since + '</div>' +
           outletHtml + btn +
-          '<p class="gps-note">Location is attached only if you allow it. It is not required.</p>';
+          '<p class="gps-note">A photo is required each time. Location is attached only if you allow it; it is not required.</p>';
+        setHomeCameraChrome(camera.open);
         var links = $('home-links');
         if (links) {
           var back = roleHome() !== 'home'
@@ -2426,43 +2690,298 @@ var HR_APP = (function () {
     });
   }
 
-  function tryClock(type) {
+  function staffCtx() {
+    return {
+      staff: [{ id: state.user.id, name: state.user.name, outlets: state.user.outlets, role: state.user.role, pin: state.user.id }],
+      outlets: state.config.outlets
+    };
+  }
+
+  function stopCameraStream() {
+    if (camera.stream) {
+      try {
+        var tracks = camera.stream.getTracks ? camera.stream.getTracks() : [];
+        for (var i = 0; i < tracks.length; i++) tracks[i].stop();
+      } catch (e) {}
+    }
+    camera.stream = null;
+    var video = $('camera-video');
+    if (video) {
+      try { video.srcObject = null; } catch (e) {}
+    }
+  }
+
+  function setHomeCameraChrome(on) {
+    ['clock-card', 'home-links', 'home-confirm'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.hidden = !!on;
+    });
+  }
+
+  function closeCamera() {
+    stopCameraStream();
+    camera.open = false;
+    camera.type = null;
+    camera.raw = null;
+    camera.punch = null;
+    var panel = $('camera-panel');
+    if (panel) panel.hidden = true;
+    var file = $('camera-file');
+    if (file) file.value = '';
+    setText('e-camera', '');
+    setHomeCameraChrome(false);
+  }
+
+  function showCamBtn(id, on) {
+    var el = $(id);
+    if (el) el.hidden = !on;
+  }
+
+  function setCameraMode(modeName) {
+    var live = modeName === 'live';
+    var preview = modeName === 'preview';
+    var fallback = modeName === 'fallback';
+    var video = $('camera-video');
+    var img = $('camera-preview');
+    if (video) video.hidden = !live;
+    if (img) img.hidden = !preview;
+    showCamBtn('btn-camera-take', live);
+    showCamBtn('btn-camera-use', preview);
+    showCamBtn('btn-camera-retake', preview);
+    showCamBtn('btn-camera-pick', fallback || live);
+    showCamBtn('btn-camera-cancel', true);
+  }
+
+  function startLiveCamera() {
+    setText('e-camera', '');
+    setCameraMode('live');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return showCameraFallback('Camera is not available on this phone. Choose a photo below.');
+    }
+    return navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'user' }, width: { ideal: 480 }, height: { ideal: 640 } }
+    }).then(function (stream) {
+      if (!camera.open) {
+        try { stream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e) {}
+        return;
+      }
+      camera.stream = stream;
+      var video = $('camera-video');
+      if (video) {
+        video.srcObject = stream;
+        video.hidden = false;
+        var play = video.play();
+        if (play && play.catch) play.catch(function () {});
+      }
+      setCameraMode('live');
+    }).catch(function () {
+      showCameraFallback('Camera is blocked. Allow the camera in your browser settings, or choose a photo below.');
+    });
+  }
+
+  function showCameraFallback(msg) {
+    stopCameraStream();
+    setText('e-camera', msg);
+    setCameraMode('fallback');
+    var img = $('camera-preview');
+    if (img) img.hidden = true;
+  }
+
+  function startClockPhoto(type) {
     if (!state.user) return;
     setText('e-home', '');
     setText('ok-home', '');
-    var outlet = selectedOutlet('clock-outlet');
-    var outlets = allowedOutlets();
-    if (!outlet && outlets.length === 1) outlet = outlets[0].name;
-    if (!outlet) { setText('e-home', 'Pick an outlet'); return; }
+    if (state.boundActive === false && (!state.user || state.user.id === state.boundId)) {
+      flagStaffInactive(HR.STAFF_INACTIVE_MESSAGE);
+      return;
+    }
+    var outlet = clockOutlet();
+    if (!outlet) { setText('e-home', 'No outlet is set on your Staff record. Please see your manager.'); return; }
     loadAllKnownPunches().then(function (punches) {
       var punch = {
         punchId: HR.newPunchId(),
         employeeId: state.user.id,
         name: state.user.name,
         outlet: outlet,
-        device: state.device,
+        device: '',
         type: type,
         deviceAt: new Date().toISOString(),
         remark: ''
       };
-      var checked = HR.validatePunch(punch, {
-        staff: [{ id: state.user.id, name: state.user.name, outlets: state.user.outlets, role: state.user.role, pin: state.user.id }],
-        outlets: state.config.outlets,
-        punches: punches
-      });
+      var ctx = staffCtx();
+      ctx.punches = punches;
+      ctx.requirePhoto = false;
+      var checked = HR.validatePunch(punch, ctx);
       if (!checked.ok) { setText('e-home', checked.error); return; }
-      setText('ok-home', 'Saving\u2026');
-      return getGps().then(function (gps) {
-        if (gps) { punch.lat = gps.lat; punch.lng = gps.lng; punch.accuracy = gps.accuracy; }
-        return queueItem('punch', punch).then(function () {
-          setText('ok-home', type === HR.PUNCH_IN ? 'Clocked in. It will sync when there is internet.' : 'Clocked out. It will sync when there is internet.');
-          renderHome();
-          return refreshPendingCount().then(function () { return syncPending(); });
-        });
-      });
+      camera.open = true;
+      camera.type = type;
+      camera.raw = null;
+      camera.punch = punch;
+      var panel = $('camera-panel');
+      if (panel) panel.hidden = false;
+      setHomeCameraChrome(true);
+      var title = $('camera-title');
+      if (title) title.textContent = type === HR.PUNCH_OUT ? 'Clock out photo' : 'Clock in photo';
+      var preview = $('camera-preview');
+      if (preview) { preview.removeAttribute('src'); preview.hidden = true; }
+      setCameraMode('live');
+      return startLiveCamera();
     }).catch(function (err) {
       setText('e-home', shortErr(err));
     });
+  }
+
+  function takeCameraPhoto() {
+    var video = $('camera-video');
+    if (!video || !camera.stream) {
+      setText('e-camera', 'Camera is not ready. Choose a photo below.');
+      showCameraFallback('Camera is not ready. Choose a photo below.');
+      return;
+    }
+    var w = video.videoWidth || 480;
+    var h = video.videoHeight || 640;
+    var canvas = $('camera-canvas') || document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    var ctx = canvas.getContext('2d');
+    try { ctx.drawImage(video, 0, 0, w, h); }
+    catch (e) { setText('e-camera', 'Could not take the photo. Try again or choose a photo.'); return; }
+    camera.raw = canvas.toDataURL('image/jpeg', 0.92);
+    stopCameraStream();
+    var img = $('camera-preview');
+    if (img) { img.src = camera.raw; img.hidden = false; }
+    setText('e-camera', '');
+    setCameraMode('preview');
+  }
+
+  function retakeCameraPhoto() {
+    camera.raw = null;
+    var img = $('camera-preview');
+    if (img) { img.removeAttribute('src'); img.hidden = true; }
+    var file = $('camera-file');
+    if (file) file.value = '';
+    setCameraMode('live');
+    startLiveCamera();
+  }
+
+  function pickCameraFile() {
+    var file = $('camera-file');
+    if (file) file.click();
+  }
+
+  function onCameraFile(e) {
+    var input = e && e.target;
+    var file = input && input.files && input.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      camera.raw = String(reader.result || '');
+      if (!camera.raw) { setText('e-camera', 'Could not read the photo. Try again.'); return; }
+      stopCameraStream();
+      var img = $('camera-preview');
+      if (img) { img.src = camera.raw; img.hidden = false; }
+      setText('e-camera', '');
+      setCameraMode('preview');
+    };
+    reader.onerror = function () { setText('e-camera', 'Could not read the photo. Try again.'); };
+    reader.readAsDataURL(file);
+  }
+
+  function cancelCamera() {
+    closeCamera();
+  }
+
+  function loadImage(src) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error('Could not read the photo')); };
+      img.src = src;
+    });
+  }
+
+  function compressAndStamp(dataUrl, punch) {
+    return loadImage(dataUrl).then(function (img) {
+      var max = HR.PHOTO_MAX_EDGE;
+      var w = img.naturalWidth || img.width;
+      var h = img.naturalHeight || img.height;
+      if (!w || !h) return Promise.reject(new Error('Could not read the photo'));
+      var scale = Math.min(1, max / Math.max(w, h));
+      var cw = Math.max(1, Math.round(w * scale));
+      var ch = Math.max(1, Math.round(h * scale));
+      var canvas = document.createElement('canvas');
+      canvas.width = cw;
+      canvas.height = ch;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, cw, ch);
+      ctx.drawImage(img, 0, 0, cw, ch);
+      var stamp = HR.photoStampText(punch);
+      if (stamp) {
+        var barH = Math.max(22, Math.round(ch * 0.12));
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        ctx.fillRect(0, ch - barH, cw, barH);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold ' + Math.max(10, Math.round(barH * 0.38)) + 'px sans-serif';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(stamp, 8, ch - barH / 2, cw - 16);
+      }
+      var quality = 0.72;
+      var url = canvas.toDataURL('image/jpeg', quality);
+      while (HR.photoByteLength(url) > HR.PHOTO_TARGET_BYTES && quality > 0.45) {
+        quality -= 0.08;
+        url = canvas.toDataURL('image/jpeg', quality);
+      }
+      if (HR.photoByteLength(url) > HR.PHOTO_MAX_BYTES) {
+        return Promise.reject(new Error('Photo is too large. Take it again or pick a smaller picture.'));
+      }
+      if (HR.photoByteLength(url) < HR.PHOTO_MIN_BYTES) {
+        return Promise.reject(new Error('Photo could not be saved. Take it again.'));
+      }
+      return url;
+    });
+  }
+
+  function useCameraPhoto() {
+    if (!camera.punch) return;
+    if (!camera.raw) { setText('e-camera', 'Take a photo first'); return; }
+    setText('e-camera', '');
+    setText('ok-home', 'Saving\u2026');
+    var punch = camera.punch;
+    punch.deviceAt = new Date().toISOString();
+    compressAndStamp(camera.raw, punch).then(function (dataUrl) {
+      punch.photoBase64 = HR.stripPhotoBase64(dataUrl);
+      return loadAllKnownPunches().then(function (punches) {
+        var ctx = staffCtx();
+        ctx.punches = punches;
+        var checked = HR.validatePunch(punch, ctx);
+        if (!checked.ok) {
+          setText('ok-home', '');
+          setText('e-camera', checked.error);
+          return;
+        }
+        return getGps().then(function (gps) {
+          if (gps) { punch.lat = gps.lat; punch.lng = gps.lng; punch.accuracy = gps.accuracy; }
+          return queueItem('punch', punch).then(function () {
+            var type = punch.type;
+            closeCamera();
+            setText('ok-home', type === HR.PUNCH_IN
+              ? 'Clocked in. It will sync when there is internet.'
+              : 'Clocked out. It will sync when there is internet.');
+            renderHome();
+            return refreshPendingCount().then(function () { return syncPending(); });
+          });
+        });
+      });
+    }).catch(function (err) {
+      setText('ok-home', '');
+      setText('e-camera', shortErr(err));
+    });
+  }
+
+  function tryClock(type) {
+    startClockPhoto(type);
   }
 
   /* ---------- leave ---------- */
@@ -2509,7 +3028,15 @@ var HR_APP = (function () {
         return '<option value="' + escapeAttr(t.name) + '">' + escapeHtml(t.name) + '</option>';
       }).join('');
     }
-    fillOutletSelect('leave-outlet');
+    fillOutletSelect('leave-outlet', clockOutlet());
+    var leaveOutlet = $('leave-outlet');
+    if (leaveOutlet) {
+      var wrap = leaveOutlet.closest ? leaveOutlet.closest('form') : leaveOutlet.parentNode;
+      leaveOutlet.hidden = true;
+      var lab = document.querySelector('label[for="leave-outlet"]');
+      if (lab) lab.hidden = true;
+      if (clockOutlet()) leaveOutlet.value = clockOutlet();
+    }
     var today = HR.malaysiaDate(new Date());
     if ($('leave-start') && !$('leave-start').value) $('leave-start').value = today;
     if ($('leave-end') && !$('leave-end').value) $('leave-end').value = today;
@@ -2530,13 +3057,13 @@ var HR_APP = (function () {
       leaveId: HR.newLeaveId(),
       employeeId: state.user.id,
       name: state.user.name,
-      outlet: $('leave-outlet').value,
+      outlet: clockOutlet() || ($('leave-outlet') && $('leave-outlet').value) || '',
       type: $('leave-type').value,
       start: $('leave-start').value,
       end: halfOn ? $('leave-start').value : $('leave-end').value,
       half: halfOn ? $('leave-half').value : '',
       reason: $('leave-reason').value,
-      device: state.device,
+      device: '',
       deviceAt: new Date().toISOString()
     };
     return loadAllKnownLeaves().then(function (leaves) {
@@ -2672,7 +3199,7 @@ var HR_APP = (function () {
     askConfirm('close-shift', 'Record a missed clock-out for ' + (name || id) + '?', function () {
       var why = (($('close-reason') && $('close-reason').value) || '').trim();
       if (!why) { setText('e-today', 'Give a reason for the missed clock-out'); return; }
-      api('closeShift', Object.assign({ employeeId: id, reason: why, device: state.device }, authPayload())).then(function (res) {
+      api('closeShift', Object.assign({ employeeId: id, reason: why, device: '' }, authPayload())).then(function (res) {
         if (!res || !res.ok) { setText('e-today', (res && res.error) || 'Could not save'); return; }
         loadToday();
       }).catch(function (err) { setText('e-today', shortErr(err)); });
@@ -2778,6 +3305,48 @@ var HR_APP = (function () {
     }).catch(function (err) { setText('e-reports', shortErr(err)); });
   }
 
+  function photoThumbsHtml(s) {
+    function one(punchId, photoId, label) {
+      if (!punchId) return '<span class="thumb-missing">No photo</span>';
+      if (!photoId) return '<span class="thumb-missing">No photo</span>';
+      return '<span class="thumb-wrap"><span class="thumb-btn"><img class="thumb" alt="' + escapeAttr(label) +
+        ' photo" data-punch="' + escapeAttr(punchId) + '"><span class="thumb-lbl">' + escapeHtml(label) + '</span></span></span>';
+    }
+    return one(s.clockInPunchId, s.clockInPhotoId, 'In') + ' ' + one(s.clockOutPunchId, s.clockOutPhotoId, 'Out');
+  }
+
+  function loadReportPhotos(shifts) {
+    var ids = [];
+    var seen = {};
+    (shifts || []).forEach(function (s) {
+      [s.clockInPunchId, s.clockOutPunchId].forEach(function (id) {
+        if (!id || seen[id]) return;
+        if (!s.clockInPhotoId && id === s.clockInPunchId) return;
+        if (!s.clockOutPhotoId && id === s.clockOutPunchId) return;
+        seen[id] = true;
+        ids.push(id);
+      });
+    });
+    function chunk(list, n) {
+      var out = [];
+      for (var i = 0; i < list.length; i += n) out.push(list.slice(i, i + n));
+      return out;
+    }
+    var jobs = chunk(ids, 12).map(function (part) {
+      return api('getPunchPhotos', Object.assign({ punchIds: part }, authPayload())).then(function (res) {
+        if (!res || !res.ok) return;
+        (res.photos || []).forEach(function (ph) {
+          if (!ph || !ph.ok || !ph.photoBase64) return;
+          var mime = ph.mime || 'image/jpeg';
+          var src = 'data:' + mime + ';base64,' + ph.photoBase64;
+          var nodes = document.querySelectorAll('#report-table img.thumb[data-punch="' + escapeAttr(ph.punchId) + '"]');
+          for (var i = 0; i < nodes.length; i++) nodes[i].src = src;
+        });
+      }).catch(function () {});
+    });
+    return Promise.all(jobs);
+  }
+
   function paintReport(res) {
     var el = $('report-table');
     if (!el) return;
@@ -2795,14 +3364,16 @@ var HR_APP = (function () {
     }
     var shifts = res.shifts || [];
     if (!shifts.length) { el.innerHTML = '<p class="hint">No attendance in this range.</p>'; return; }
-    el.innerHTML = '<table class="report"><thead><tr><th>Date</th><th>Name</th><th>In</th><th>Out</th><th>Hours</th><th>Outlet</th><th></th></tr></thead><tbody>' +
+    el.innerHTML = '<table class="report"><thead><tr><th>Date</th><th>Name</th><th>Photos</th><th>In</th><th>Out</th><th>Hours</th><th>Outlet</th><th></th></tr></thead><tbody>' +
       shifts.map(function (s) {
         var flags = (s.gapFlag ? ' Time gap' : '') + (s.longShift ? ' Long shift' : '') + (s.open ? ' Open' : '');
         return '<tr class="' + (s.gapFlag || s.longShift ? 'gap' : '') + '"><td>' + escapeHtml(s.workDate) + '</td><td>' +
-          escapeHtml(s.name) + '</td><td>' + escapeHtml(s.clockIn ? HR.formatClock(s.clockIn) : '') + '</td><td>' +
+          escapeHtml(s.name) + '</td><td class="thumb-cell">' + photoThumbsHtml(s) +
+          '</td><td>' + escapeHtml(s.clockIn ? HR.formatClock(s.clockIn) : '') + '</td><td>' +
           escapeHtml(s.clockOut ? HR.formatClock(s.clockOut) : '') + '</td><td>' + escapeHtml(String(s.hours)) +
           '</td><td>' + escapeHtml(s.outlet) + '</td><td>' + escapeHtml(flags) + '</td></tr>';
       }).join('') + '</tbody></table>';
+    loadReportPhotos(shifts);
   }
 
   function downloadCsv() {
@@ -2829,7 +3400,8 @@ var HR_APP = (function () {
         return '<div class="staff-row"><div class="name">' + escapeHtml(s.name) + ' \u00b7 ' + escapeHtml(s.id) + '</div>' +
           '<div class="meta">' + escapeHtml(s.role) + ' \u00b7 ' + escapeHtml(s.outlets || 'All') +
           ' \u00b7 ' + escapeHtml(HR.regionLabel(s.region)) +
-          (s.supervisorOf ? ' \u00b7 Supervisor of ' + escapeHtml(s.supervisorOf) : '') + '</div></div>';
+          (s.supervisorOf ? ' \u00b7 Supervisor of ' + escapeHtml(s.supervisorOf) : '') +
+          ' \u00b7 ' + escapeHtml(HR.isStaffActive(s) ? 'Active' : 'Left') + '</div></div>';
       }).join('') || '<p class="hint">No staff to show.</p>';
     }).catch(function (err) { setText('e-staff', shortErr(err)); });
   }
@@ -2882,6 +3454,7 @@ var HR_APP = (function () {
       else if (action === 'attendanceReport') runner.attendanceReport(payload);
       else if (action === 'leaveReport') runner.leaveReport(payload);
       else if (action === 'listStaff') runner.listStaff(payload);
+      else if (action === 'getPunchPhotos' || action === 'getPunchPhoto') runner.getPunchPhotos(payload);
       else reject(new Error('Unknown action'));
     });
   }
@@ -2890,6 +3463,28 @@ var HR_APP = (function () {
     var m = String(err && err.message ? err.message : err || 'Something went wrong');
     if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'No internet';
     return m;
+  }
+
+  function boundStaffFromConfig() {
+    if (!state.boundId || !state.config.pinSalt) return null;
+    var hash = HR.hashPin(state.boundId, state.config.pinSalt);
+    var list = state.config.staff || [];
+    for (var i = 0; i < list.length; i++) {
+      if (String(list[i].pinHash || '').toLowerCase() === hash) return list[i];
+    }
+    return null;
+  }
+
+  function checkBoundStillActive() {
+    var rec = boundStaffFromConfig();
+    if (!rec) return false;
+    if (rec.active === false) {
+      flagStaffInactive(HR.STAFF_INACTIVE_MESSAGE);
+      return true;
+    }
+    state.boundActive = true;
+    try { localStorage.setItem(LS_BOUND_ACTIVE, '1'); } catch (e) {}
+    return false;
   }
 
   function refreshConfig(silent) {
@@ -2911,6 +3506,7 @@ var HR_APP = (function () {
         fetchedAt: new Date().toISOString()
       });
       cacheConfig(state.config);
+      if (checkBoundStillActive()) return false;
       if (state.screen === 'login') renderLogin();
       return true;
     }).catch(function (err) {
@@ -2955,15 +3551,22 @@ var HR_APP = (function () {
       var leaves = parts[1].map(function (r) { return r.item; });
       var jobs = [];
       if (punches.length) {
-        jobs.push(api('syncPunches', { punches: punches }).then(function (res) {
-          if (!res || !res.ok) throw new Error((res && res.error) || 'Sync failed');
-          return Promise.all((res.results || []).map(function (r) {
-            return markStatus('punch', r.punchId, r.ok ? 'synced' : 'rejected', r.error || '');
+        var batches = [];
+        for (var i = 0; i < punches.length; i += 3) batches.push(punches.slice(i, i + 3));
+        batches.forEach(function (batch) {
+          jobs.push(api('syncPunches', { punches: batch }).then(function (res) {
+            if (!res || !res.ok) throw new Error((res && res.error) || 'Sync failed');
+            return Promise.all((res.results || []).map(function (r) {
+              if (isInactiveResult(r)) flagStaffInactive(r.error);
+              var st = r.ok ? 'synced' : (r.field === 'photo' || r.field === 'active' ? 'error' : 'rejected');
+              return markStatus('punch', r.punchId, st, r.error || '');
+            }));
           }));
-        }));
+        });
       }
       leaves.forEach(function (leave) {
         jobs.push(api('applyLeave', Object.assign({ leave: leave }, authPayloadForLeave(leave))).then(function (res) {
+          if (isInactiveResult(res)) flagStaffInactive(res && res.error);
           if (res && (res.ok || res.duplicate)) return markStatus('leave', leave.leaveId, 'synced', '');
           return markStatus('leave', leave.leaveId, 'rejected', (res && res.error) || 'Rejected');
         }));
@@ -3028,6 +3631,9 @@ var HR_APP = (function () {
       attempts: 0
     };
     if (!db) {
+      if (kind === 'punch' && rec.item && rec.item.photoBase64) {
+        return Promise.reject(new Error('This phone cannot save a clock-in photo. Try Chrome or Safari, and turn off private browsing.'));
+      }
       var rows = lsQueue().filter(function (r) { return r.id !== rec.id; });
       rows.push(rec);
       lsWrite(rows);
@@ -3056,7 +3662,13 @@ var HR_APP = (function () {
       rec.status = status;
       rec.error = error || '';
       rec.attempts = (rec.attempts || 0) + 1;
-      if (status === 'synced') rec.syncedAt = new Date().toISOString();
+      if (status === 'synced') {
+        rec.syncedAt = new Date().toISOString();
+        if (rec.item) {
+          rec.item.photoBase64 = '';
+          rec.item.photo = '';
+        }
+      }
       if (!db) { lsWrite(rows); return; }
       return idbOp('queue', 'readwrite', function (st) { return st.put(rec); });
     });

@@ -409,6 +409,8 @@ table.report tr.gap { background: #fffbeb; }
   height: 100%;
   object-fit: cover;
   display: block;
+  /* True orientation: do not mirror the live preview or the captured photo. */
+  transform: none;
 }
 .camera-frame video[hidden],
 .camera-frame img[hidden] { display: none !important; }
@@ -439,6 +441,69 @@ table.report tr.gap { background: #fffbeb; }
 }
 .thumb-lbl { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
 .thumb-missing { font-size: 11px; color: var(--muted); }
+.readonly-id {
+  min-height: var(--tap);
+  padding: 10px 12px;
+  font-size: 18px;
+  font-weight: 800;
+  background: #f1f5f9;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+}
+.readonly-id[hidden] { display: none !important; }
+.staff-filters { margin-bottom: 10px; }
+#staff-form h2 { margin: 0 0 4px; font-size: 18px; }
+.staff-row { width: 100%; text-align: left; }
+.staff-row .row-actions { margin-top: 8px; }
+@media (max-width: 900px) {
+  html, body { height: auto; min-height: 100%; }
+  body { overflow: auto; display: block; }
+  #app { height: auto; min-height: 100%; flex: none; display: block; }
+  .screen.on { display: block; min-height: 100%; overflow: visible; }
+  .page-wrap, .center-wrap { overflow: visible; flex: none; }
+}
+.leave-attach-list { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.leave-attach-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.leave-attach-item img {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #e2e8f0;
+  flex: 0 0 auto;
+}
+.leave-attach-item .doc-ico {
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  background: #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+  flex: 0 0 auto;
+}
+.leave-attach-item .meta { flex: 1; min-width: 0; word-break: break-word; }
+.leave-docs { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+.leave-doc-img {
+  width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+  background: #0f172a;
+  border-radius: 10px;
+  display: block;
+}
+.leave-doc-link { align-self: flex-start; }
 
 body.is-test {
   --accent: #ea580c;
@@ -536,19 +601,18 @@ body.is-test { padding-top: 32px; box-sizing: border-box; }
       <div id="home-confirm" class="onpage-confirm" hidden></div>
       <div id="camera-panel" class="camera-panel" hidden>
         <h2 id="camera-title">Clock in photo</h2>
-        <p class="hint" id="camera-hint">A photo of you is required. Face the camera.</p>
+        <p class="hint" id="camera-hint">A photo of you is required. Face the camera. The preview is not mirrored, so it matches the photo that is saved.</p>
         <div class="camera-frame">
           <video id="camera-video" autoplay playsinline muted hidden></video>
           <canvas id="camera-canvas" hidden></canvas>
           <img id="camera-preview" alt="Your clock photo" hidden>
         </div>
         <div class="etext" id="e-camera"></div>
-        <input id="camera-file" type="file" accept="image/*" capture="user" hidden>
         <div class="actions row-actions" id="camera-actions">
           <button type="button" class="btn-primary" data-act="camera-take" id="btn-camera-take">Take photo</button>
           <button type="button" class="btn-primary" data-act="camera-use" id="btn-camera-use" hidden>Use photo</button>
           <button type="button" class="btn-secondary" data-act="camera-retake" id="btn-camera-retake" hidden>Retake</button>
-          <button type="button" class="btn-secondary" data-act="camera-pick" id="btn-camera-pick" hidden>Choose photo</button>
+          <button type="button" class="btn-secondary" data-act="camera-retry" id="btn-camera-retry" hidden>Try again</button>
           <button type="button" class="btn-secondary" data-act="camera-cancel" id="btn-camera-cancel">Cancel</button>
         </div>
       </div>
@@ -608,6 +672,16 @@ body.is-test { padding-top: 32px; box-sizing: border-box; }
         </div>
         <label for="leave-reason">Reason (optional, required later if this is rejected)</label>
         <textarea id="leave-reason" rows="3" maxlength="500"></textarea>
+        <label>Attachments (optional)</label>
+        <p class="hint">You can attach up to 3 photos or PDFs, such as a medical certificate. This is not required.</p>
+        <div id="leave-attach-list"></div>
+        <div class="actions row-actions">
+          <button type="button" class="btn-secondary" data-act="leave-attach-camera">Take photo</button>
+          <button type="button" class="btn-secondary" data-act="leave-attach-file">Choose photo or PDF</button>
+        </div>
+        <input id="leave-attach-camera" type="file" accept="image/*" capture="environment" hidden>
+        <input id="leave-attach-file" type="file" accept="image/*,application/pdf" hidden>
+        <div class="etext" id="e-leave-attach"></div>
         <div class="etext" id="e-leave-dates"></div>
         <div class="etext" id="e-leave"></div>
         <p class="oktext" id="ok-leave"></p>
@@ -709,11 +783,52 @@ body.is-test { padding-top: 32px; box-sizing: border-box; }
     <div class="topbar" id="topbar-staff"></div>
     <div class="page-wrap">
       <div class="page-head">
-        <h1>Staff list</h1>
+        <h1>Staff</h1>
         <button type="button" class="btn-secondary" data-act="back-role-home">Back</button>
       </div>
-      <p class="hint">This list comes from the Staff tab in the HR Google Sheet. To add or change people, edit the sheet (after it has been set up).</p>
+      <p class="hint" id="staff-hint">Managers can add or edit people here. There is no delete — mark someone Left so their attendance and leave history is kept. Each staff member is assigned to one outlet. Changes need internet and show on that person’s phone after the next sync.</p>
+      <div class="filters staff-filters">
+        <label for="staff-filter-outlet">Outlet</label>
+        <select id="staff-filter-outlet"></select>
+        <div class="actions row-actions" id="staff-head-actions"></div>
+      </div>
       <p class="etext" id="e-staff"></p>
+      <p class="oktext" id="ok-staff"></p>
+      <div id="staff-confirm" class="onpage-confirm" hidden></div>
+      <form class="card form-card" id="staff-form" hidden autocomplete="off">
+        <h2 id="staff-form-title">Add staff</h2>
+        <label for="staff-id">Employee ID</label>
+        <input id="staff-id" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="5 digits">
+        <div class="readonly-id" id="staff-id-ro" hidden></div>
+        <div class="etext" id="e-staff-id"></div>
+        <label for="staff-name">Name</label>
+        <input id="staff-name" type="text" maxlength="60" autocomplete="off">
+        <div class="etext" id="e-staff-name"></div>
+        <label for="staff-role">Role</label>
+        <select id="staff-role">
+          <option value="Staff">Staff</option>
+          <option value="Supervisor">Supervisor</option>
+          <option value="Manager">Manager</option>
+        </select>
+        <div class="etext" id="e-staff-role"></div>
+        <label for="staff-outlet">Outlet</label>
+        <select id="staff-outlet"></select>
+        <div class="etext" id="e-staff-outlet"></div>
+        <p class="hint" id="staff-region-line">Region: <span id="staff-region">—</span> (from the Outlets tab)</p>
+        <div id="staff-active-wrap">
+          <label for="staff-active">Status</label>
+          <select id="staff-active">
+            <option value="Active">Active</option>
+            <option value="Left">Left</option>
+          </select>
+          <div class="etext" id="e-staff-active"></div>
+        </div>
+        <div class="etext" id="e-staff-form"></div>
+        <div class="actions row-actions">
+          <button type="submit" class="btn-primary">Save</button>
+          <button type="button" class="btn-secondary" data-act="staff-cancel">Cancel</button>
+        </div>
+      </form>
       <div id="staff-list"></div>
     </div>
   </section>
@@ -746,6 +861,9 @@ var HR = (function () {
   var PHOTO_TARGET_BYTES = 50 * 1024;
   var PHOTO_MAX_BYTES = 120 * 1024;
   var PHOTO_MIN_BYTES = 800;
+  var LEAVE_ATTACH_MAX = 3;
+  var LEAVE_ATTACH_MAX_BYTES = 2 * 1024 * 1024;
+  var LEAVE_ATTACH_MAX_EDGE = 1280;
   var MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var HALF_NONE = '';
   var HALF_AM = 'AM';
@@ -927,6 +1045,132 @@ var HR = (function () {
     if (isAllOutlets(staff.outlets)) return '';
     var list = parseList(staff.outlets);
     return list.length === 1 ? list[0] : '';
+  }
+
+  function regionForOutlet(outlet, outlets) {
+    var want = String(outlet || '').trim().toLowerCase();
+    if (!want) return 'East';
+    var found = '';
+    (outlets || []).forEach(function (o) {
+      var name = String((o && (o.name || o)) || '').trim();
+      if (name && name.toLowerCase() === want) found = canonRegion(o && o.region);
+    });
+    return found || 'East';
+  }
+
+  function managerCanManageStaff(manager, staff) {
+    if (!manager || !staff) return false;
+    if (canonRole(manager.role) !== 'Manager') return false;
+    if (isAllOutletsManager(manager)) return true;
+    if (isAllOutlets(staff.outlets)) return false;
+    var mine = parseList(manager.outlets).map(function (x) { return x.toLowerCase(); });
+    var theirs = parseList(staff.outlets).map(function (x) { return x.toLowerCase(); });
+    for (var i = 0; i < theirs.length; i++) {
+      if (mine.indexOf(theirs[i]) >= 0) return true;
+    }
+    return false;
+  }
+
+  function countAllOutletManagers(list) {
+    var n = 0;
+    (list || []).forEach(function (s) {
+      if (s && isAllOutletsManager(s) && isStaffActive(s)) n++;
+    });
+    return n;
+  }
+
+  function knownOutletName(name, outlets) {
+    var want = String(name || '').trim().toLowerCase();
+    if (!want) return '';
+    var found = '';
+    (outlets || []).forEach(function (o) {
+      var n = String((o && (o.name || o)) || '').trim();
+      if (n && n.toLowerCase() === want) found = n;
+    });
+    return found;
+  }
+
+  function validateStaffRecord(item, ctx) {
+    ctx = ctx || {};
+    item = item || {};
+    var editingId = normalizePin(ctx.editingId);
+    if (editingId && editingId.length !== PIN_LENGTH) editingId = '';
+    var id = normalizePin(item.id || item.pin);
+    if (!/^\d{5}$/.test(id)) return fail('id', 'Enter a 5-digit employee ID');
+    var name = String(item.name || '').replace(/\s+/g, ' ').trim();
+    if (!name) return fail('name', 'Enter a name');
+    name = name.slice(0, 60);
+    var role = parseRoleChoice(item.role);
+    if (!role) return fail('role', 'Pick a role');
+    var editor = ctx.editor;
+    if (editor && normalizePin(editor.id || editor.pin) === id) {
+      if (role !== canonRole(editor.role)) return fail('role', 'You cannot change your own role');
+      if (canonStaffStatus(item.active != null ? item.active : STAFF_ACTIVE) === STAFF_LEFT && isStaffActive(editor)) {
+        return fail('active', 'You cannot set yourself as Left');
+      }
+    }
+    var rawOutlet = String(item.outlets != null ? item.outlets : (item.outlet || '')).trim();
+    var outlets;
+    if (role === 'Manager' && isAllOutlets(rawOutlet)) {
+      outlets = 'All';
+    } else {
+      var names = parseList(rawOutlet);
+      if (names.length !== 1) {
+        return fail('outlet', role === 'Manager' ? 'Pick an outlet, or All outlets' : 'Pick one outlet');
+      }
+      var official = knownOutletName(names[0], ctx.outlets);
+      if (!official) return fail('outlet', 'Pick an outlet from the list');
+      outlets = official;
+    }
+    if (role !== 'Manager' && (isAllOutlets(outlets) || parseList(outlets).length !== 1)) {
+      return fail('outlet', 'Staff and supervisors must be assigned to one outlet');
+    }
+    var region = isAllOutlets(outlets) ? canonRegion(item.region) : regionForOutlet(outlets, ctx.outlets);
+    var active = canonStaffStatus(item.active != null ? item.active : STAFF_ACTIVE);
+    var supervisorOf = role === 'Supervisor' ? outlets : '';
+
+    var others = ctx.staff || [];
+    for (var i = 0; i < others.length; i++) {
+      var otherId = normalizePin(others[i] && (others[i].id || others[i].pin));
+      if (otherId === id && otherId !== editingId) return fail('id', 'This ID is already used');
+    }
+
+    if (editor && canonRole(editor.role) === 'Manager' && !isAllOutletsManager(editor)) {
+      if (isAllOutlets(outlets) || !outletMatch(editor.outlets, outlets)) {
+        return fail('outlet', 'You can only add or change staff at your outlets');
+      }
+    }
+
+    var next = [];
+    var replaced = false;
+    others.forEach(function (s) {
+      if (normalizePin(s.id || s.pin) === id) {
+        next.push({ id: id, name: name, outlets: outlets, role: role, region: region, supervisorOf: supervisorOf, active: active });
+        replaced = true;
+      } else {
+        next.push(s);
+      }
+    });
+    if (!replaced) next.push({ id: id, name: name, outlets: outlets, role: role, region: region, supervisorOf: supervisorOf, active: active });
+    if (countAllOutletManagers(next) < 1) {
+      var field = 'role';
+      if (active === STAFF_LEFT) field = 'active';
+      else if (role === 'Manager' && !isAllOutlets(outlets)) field = 'outlet';
+      return fail(field, 'There must be at least one manager for all outlets');
+    }
+
+    return {
+      ok: true,
+      staff: {
+        id: id,
+        name: name,
+        outlets: outlets,
+        role: role,
+        region: region,
+        supervisorOf: supervisorOf,
+        active: active
+      }
+    };
   }
 
   /* Malaysia-time dates. Always UTC+8, even if the device clock zone is wrong.
@@ -1360,6 +1604,130 @@ var HR = (function () {
     return photoByteLength(punch.photoBase64 || punch.photo || '') > PHOTO_MAX_BYTES;
   }
 
+  function stripAttachBase64(s) {
+    var t = String(s == null ? '' : s).trim();
+    var m = t.match(/^data:[^;,]*(;base64)?,([\s\S]+)$/i);
+    t = m ? m[2] : t;
+    return t.replace(/\s+/g, '');
+  }
+
+  function attachByteLength(s) {
+    var b64 = stripAttachBase64(s);
+    if (!b64) return 0;
+    var pad = 0;
+    if (b64.slice(-2) === '==') pad = 2;
+    else if (b64.slice(-1) === '=') pad = 1;
+    return Math.max(0, Math.floor(b64.length * 3 / 4) - pad);
+  }
+
+  function canonLeaveAttachMime(name, mime, data) {
+    var m = String(mime || '').trim().toLowerCase();
+    if (m === 'image/jpg') m = 'image/jpeg';
+    if (m === 'application/x-pdf') m = 'application/pdf';
+    if (m) return m;
+    var dataStr = String(data || '');
+    var dm = dataStr.match(/^data:([^;,]+)/i);
+    if (dm) return canonLeaveAttachMime(name, dm[1], '');
+    var n = String(name || '').toLowerCase();
+    if (/\.pdf$/.test(n)) return 'application/pdf';
+    if (/\.jpe?g$/.test(n)) return 'image/jpeg';
+    if (/\.png$/.test(n)) return 'image/png';
+    if (/\.webp$/.test(n)) return 'image/webp';
+    if (/\.gif$/.test(n)) return 'image/gif';
+    var raw = stripAttachBase64(dataStr);
+    if (raw.indexOf('JVBERi') === 0) return 'application/pdf';
+    return '';
+  }
+
+  function leaveAttachKind(mime) {
+    mime = canonLeaveAttachMime('', mime, '');
+    if (mime === 'application/pdf') return 'pdf';
+    if (mime === 'image/jpeg' || mime === 'image/png' || mime === 'image/webp' || mime === 'image/gif') return 'image';
+    return '';
+  }
+
+  function safeLeaveAttachName(name, mime) {
+    var n = String(name == null ? '' : name).replace(/[/\\?%*:|"<>]/g, '-').replace(/\s+/g, ' ').trim();
+    if (!n) n = leaveAttachKind(mime) === 'pdf' ? 'document.pdf' : 'photo.jpg';
+    return n.slice(0, 80);
+  }
+
+  function normalizeLeaveAttachment(raw) {
+    raw = raw || {};
+    var data = raw.data || raw.base64 || raw.dataUrl || raw.photoBase64 || '';
+    var mime = canonLeaveAttachMime(raw.name, raw.mime || raw.type, data);
+    var kind = leaveAttachKind(mime);
+    return {
+      attachId: String(raw.attachId || raw.id || '').trim(),
+      name: safeLeaveAttachName(raw.name, mime),
+      mime: kind === 'pdf' ? 'application/pdf' : (kind === 'image' ? (mime || 'image/jpeg') : mime),
+      kind: kind,
+      fileId: String(raw.fileId || '').trim(),
+      data: data
+    };
+  }
+
+  function leaveAttachmentMeta(a) {
+    a = normalizeLeaveAttachment(a);
+    return {
+      attachId: a.attachId,
+      name: a.name,
+      mime: a.mime,
+      kind: a.kind,
+      fileId: a.fileId
+    };
+  }
+
+  function packLeaveAttachmentsMeta(list) {
+    var rows = (list || []).map(leaveAttachmentMeta).filter(function (a) { return a.fileId || a.attachId; });
+    return rows.length ? JSON.stringify(rows) : '';
+  }
+
+  function unpackLeaveAttachmentsMeta(s) {
+    var t = String(s == null ? '' : s).trim();
+    if (!t) return [];
+    try {
+      var arr = JSON.parse(t);
+      if (!arr || !arr.length) return [];
+      return arr.map(leaveAttachmentMeta).filter(function (a) { return a.fileId || a.attachId; });
+    } catch (e) {
+      return t.split(',').map(function (id) {
+        id = String(id || '').trim();
+        return id ? { attachId: '', name: '', mime: '', kind: '', fileId: id } : null;
+      }).filter(Boolean);
+    }
+  }
+
+  function validateLeaveAttachments(list) {
+    var src = list || [];
+    if (!src.length) return { ok: true, attachments: [] };
+    if (src.length > LEAVE_ATTACH_MAX) return fail('attachments', 'You can attach up to 3 files');
+    var out = [];
+    var seen = {};
+    for (var i = 0; i < src.length; i++) {
+      var a = normalizeLeaveAttachment(src[i]);
+      if (!a.kind) return fail('attachments', 'Use a photo or a PDF');
+      if (!a.attachId) return fail('attachments', 'Missing attachment ID');
+      if (seen[a.attachId]) continue;
+      seen[a.attachId] = true;
+      if (!a.fileId) {
+        var bytes = attachByteLength(a.data);
+        if (!bytes) return fail('attachments', 'Could not read the file. Try another photo or PDF.');
+        if (bytes > LEAVE_ATTACH_MAX_BYTES) return fail('attachments', 'This file is too large (max 2 MB)');
+      }
+      out.push({
+        attachId: a.attachId,
+        name: a.name,
+        mime: a.kind === 'pdf' ? 'application/pdf' : a.mime,
+        kind: a.kind,
+        fileId: a.fileId,
+        data: a.fileId ? '' : a.data
+      });
+    }
+    if (out.length > LEAVE_ATTACH_MAX) return fail('attachments', 'You can attach up to 3 files');
+    return { ok: true, attachments: out };
+  }
+
   function photoStampText(punch) {
     punch = punch || {};
     var name = String(punch.name || '').trim() || 'Staff';
@@ -1461,9 +1829,9 @@ var HR = (function () {
         gapFlag: flagged,
         gapSeconds: receivedAt ? Math.round(gapMs(deviceAt, receivedAt) / 1000) : 0,
         longShift: longShift,
-        lat: punch.lat == null || punch.lat === '' ? '' : Number(punch.lat),
-        lng: punch.lng == null || punch.lng === '' ? '' : Number(punch.lng),
-        accuracy: punch.accuracy == null || punch.accuracy === '' ? '' : Number(punch.accuracy),
+        lat: '',
+        lng: '',
+        accuracy: '',
         remark: String(punch.remark || '').trim().slice(0, 200),
         photoFileId: String(punch.photoFileId || '').trim(),
         photoUrl: String(punch.photoUrl || '').trim()
@@ -1534,6 +1902,10 @@ var HR = (function () {
       return fail('days', 'Not enough leave balance (' + bal.remaining + ' day(s) left this year)');
     }
 
+    var att = validateLeaveAttachments(app.attachments);
+    if (!att.ok) return att;
+    var attachMeta = att.attachments.map(leaveAttachmentMeta);
+
     var deviceAt = parseIsoOrDate(app.deviceAt) || new Date();
     var receivedAt = parseIsoOrDate(app.receivedAt);
     return {
@@ -1553,7 +1925,9 @@ var HR = (function () {
         device: cleanDeviceName(app.device),
         deviceAt: deviceAt.toISOString(),
         receivedAt: receivedAt ? receivedAt.toISOString() : '',
-        gapFlag: receivedAt ? gapFlag(deviceAt, receivedAt) : false
+        gapFlag: receivedAt ? gapFlag(deviceAt, receivedAt) : false,
+        attachments: attachMeta,
+        attachmentCount: attachMeta.length
       }
     };
   }
@@ -1720,8 +2094,19 @@ var HR = (function () {
     return u.indexOf(realTok) >= 0 || u.indexOf(testTok) >= 0;
   }
 
-  var APP_VERSION = 2;
+  var APP_VERSION = 3;
   var RELEASE_NOTES = [
+    {
+      version: 3,
+      date: '2026-11-30',
+      notes: [
+        'Clock-in and clock-out photos must be taken with the camera in the app. You cannot pick a photo from the gallery. The live preview is not mirrored, so what you see is the photo that is saved.',
+        'Location is no longer collected when you clock in or out.',
+        'Managers can add and edit staff in the app (ID, name, outlet, role, Active or Left). There is no delete — mark someone Left so their history is kept.',
+        'Each staff member is assigned to one outlet. A manager changes it on the Staff page; the phone updates after the next sync. Supervisors can view the staff list for their outlet. On a phone, Edit scrolls the form into view.',
+        'When you apply for leave, you can optionally attach up to three photos or PDFs, such as a medical certificate. Supervisors and managers can see them when they review the leave.'
+      ]
+    },
     {
       version: 2,
       date: '2026-11-30',
@@ -1812,6 +2197,9 @@ var HR = (function () {
     PHOTO_TARGET_BYTES: PHOTO_TARGET_BYTES,
     PHOTO_MAX_BYTES: PHOTO_MAX_BYTES,
     PHOTO_MIN_BYTES: PHOTO_MIN_BYTES,
+    LEAVE_ATTACH_MAX: LEAVE_ATTACH_MAX,
+    LEAVE_ATTACH_MAX_BYTES: LEAVE_ATTACH_MAX_BYTES,
+    LEAVE_ATTACH_MAX_EDGE: LEAVE_ATTACH_MAX_EDGE,
     HALF_AM: HALF_AM,
     HALF_PM: HALF_PM,
     LEAVE_PENDING_SUPERVISOR: LEAVE_PENDING_SUPERVISOR,
@@ -1850,7 +2238,11 @@ var HR = (function () {
     sameStaff: sameStaff,
     isAllOutletsManager: isAllOutletsManager,
     managerCanSeeStaff: managerCanSeeStaff,
+    managerCanManageStaff: managerCanManageStaff,
     supervisorOutletOf: supervisorOutletOf,
+    regionForOutlet: regionForOutlet,
+    countAllOutletManagers: countAllOutletManagers,
+    validateStaffRecord: validateStaffRecord,
     malaysiaDate: malaysiaDate,
     malaysiaTime: malaysiaTime,
     malaysiaDateTime: malaysiaDateTime,
@@ -1892,6 +2284,16 @@ var HR = (function () {
     hasPhotoPayload: hasPhotoPayload,
     photoTooLarge: photoTooLarge,
     photoStampText: photoStampText,
+    stripAttachBase64: stripAttachBase64,
+    attachByteLength: attachByteLength,
+    canonLeaveAttachMime: canonLeaveAttachMime,
+    leaveAttachKind: leaveAttachKind,
+    safeLeaveAttachName: safeLeaveAttachName,
+    normalizeLeaveAttachment: normalizeLeaveAttachment,
+    leaveAttachmentMeta: leaveAttachmentMeta,
+    packLeaveAttachmentsMeta: packLeaveAttachmentsMeta,
+    unpackLeaveAttachmentsMeta: unpackLeaveAttachmentsMeta,
+    validateLeaveAttachments: validateLeaveAttachments,
     validatePunch: validatePunch,
     validateLeaveApplication: validateLeaveApplication,
     canSeeOutlet: canSeeOutlet,
@@ -1965,7 +2367,9 @@ var HR_APP = (function () {
     report: null,
     confirm: null,
     unlock: false,
-    loginPurpose: 'session'
+    loginPurpose: 'session',
+    staffPage: { list: [], outlets: [], canEdit: false, selfId: '', formMode: '', editingId: '', saving: false },
+    leaveAttach: []
   };
   var camera = { open: false, type: null, stream: null, raw: null, punch: null };
 
@@ -1979,6 +2383,80 @@ var HR_APP = (function () {
   function escapeHtml(s) { return escapeAttr(s).replace(/'/g, '&#39;'); }
   function setText(id, t) { var el = $(id); if (el) el.textContent = t || ''; }
   function show(el, on) { if (el) el.hidden = !on; }
+
+  function scrollerFor(el) {
+    var doc = document.scrollingElement || document.documentElement;
+    for (var n = el.parentElement; n; n = n.parentElement) {
+      if (n === document.body || n === document.documentElement) break;
+      var oy = '';
+      try { oy = getComputedStyle(n).overflowY; } catch (e) {}
+      if (/(auto|scroll)/.test(oy) && n.scrollHeight > n.clientHeight + 1) return n;
+    }
+    if (doc && doc.scrollHeight > doc.clientHeight + 1) return doc;
+    var b = document.body;
+    if (b && b.scrollHeight > b.clientHeight + 1) return b;
+    return doc;
+  }
+
+  function topCoverBottom() {
+    var bottom = 0;
+    var bar = document.getElementById('test-app-bar');
+    if (bar) {
+      try {
+        var cs = getComputedStyle(bar);
+        if (cs.display !== 'none' && cs.visibility !== 'hidden' && (cs.position === 'fixed' || cs.position === 'sticky')) {
+          var r = bar.getBoundingClientRect();
+          if (r.height > 0 && r.top <= 0 + 1) bottom = Math.max(bottom, r.bottom);
+        }
+      } catch (e) {}
+    }
+    return bottom;
+  }
+
+  function reducedMotion() {
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+  }
+
+  function scrollIntoViewSafe(el, block, smooth) {
+    if (!el || !el.getBoundingClientRect) return;
+    try {
+      var sc = scrollerFor(el);
+      var isDoc = sc === document.scrollingElement || sc === document.documentElement || sc === document.body;
+      var viewTop = isDoc ? 0 : sc.getBoundingClientRect().top;
+      var viewH = isDoc ? (window.innerHeight || sc.clientHeight) : sc.clientHeight;
+      var cur = isDoc ? (window.pageYOffset || sc.scrollTop || 0) : sc.scrollTop;
+      var cover = Math.max(0, topCoverBottom() - viewTop);
+      var margin = 12;
+      var r = el.getBoundingClientRect();
+      var top = r.top - viewTop + cur;
+      var bottom = top + r.height;
+      var target;
+      if (block === 'start') {
+        target = top - cover - margin;
+      } else if (top < cur + cover + margin) {
+        target = top - cover - margin;
+      } else if (bottom > cur + viewH - margin) {
+        target = Math.min(bottom - viewH + margin, top - cover - margin);
+      } else {
+        return;
+      }
+      target = Math.max(0, Math.round(target));
+      if (Math.abs(target - cur) < 2) return;
+      var behavior = smooth && !reducedMotion() ? 'smooth' : 'auto';
+      var go = function (how) {
+        if (isDoc && window.scrollTo) window.scrollTo({ top: target, behavior: how });
+        else if (sc.scrollTo) sc.scrollTo({ top: target, behavior: how });
+        else sc.scrollTop = target;
+      };
+      var now = function () { return isDoc ? (window.pageYOffset || sc.scrollTop || 0) : sc.scrollTop; };
+      go(behavior);
+      if (behavior === 'smooth') {
+        setTimeout(function () {
+          if (Math.abs(now() - cur) < 2 && Math.abs(now() - target) > 2) go('auto');
+        }, 450);
+      }
+    } catch (e) {}
+  }
 
   function boot(opts) {
     opts = opts || {};
@@ -1996,8 +2474,18 @@ var HR_APP = (function () {
     document.addEventListener('click', onClick);
     var formLeave = $('form-leave');
     if (formLeave) formLeave.addEventListener('submit', function (e) { e.preventDefault(); submitLeave(); });
-    var camFile = $('camera-file');
-    if (camFile) camFile.addEventListener('change', onCameraFile);
+    var leaveCam = $('leave-attach-camera');
+    if (leaveCam) leaveCam.addEventListener('change', function (e) { onLeaveAttachFile(e, 'camera'); });
+    var leaveFile = $('leave-attach-file');
+    if (leaveFile) leaveFile.addEventListener('change', function (e) { onLeaveAttachFile(e, 'file'); });
+    var formStaff = $('staff-form');
+    if (formStaff) formStaff.addEventListener('submit', function (e) { e.preventDefault(); saveStaffForm(); });
+    var staffFilter = $('staff-filter-outlet');
+    if (staffFilter) staffFilter.addEventListener('change', function () { renderStaffList(); });
+    var staffRole = $('staff-role');
+    if (staffRole) staffRole.addEventListener('change', updateStaffOutletOptions);
+    var staffOutlet = $('staff-outlet');
+    if (staffOutlet) staffOutlet.addEventListener('change', updateStaffRegionLine);
     var halfOn = $('leave-half-on');
     if (halfOn) halfOn.addEventListener('change', function () {
       $('leave-half-wrap').style.display = halfOn.checked ? 'block' : 'none';
@@ -2187,7 +2675,7 @@ var HR_APP = (function () {
     if (name === 'home') renderHome();
     if (name === 'supervisor') renderRoleHome('supervisor');
     if (name === 'manager') renderRoleHome('manager');
-    if (name === 'leave-apply') renderLeaveApply();
+    if (name === 'leave-apply') { resetLeaveAttach(); renderLeaveApply(); }
     if (name === 'leave-mine') renderLeaveMine();
     if (name === 'today') loadToday();
     if (name === 'pending') loadPending();
@@ -2268,7 +2756,7 @@ var HR_APP = (function () {
     else if (act === 'camera-take') takeCameraPhoto();
     else if (act === 'camera-retake') retakeCameraPhoto();
     else if (act === 'camera-use') useCameraPhoto();
-    else if (act === 'camera-pick') pickCameraFile();
+    else if (act === 'camera-retry') startLiveCamera();
     else if (act === 'camera-cancel') cancelCamera();
     else if (act === 'confirm-yes') runConfirm();
     else if (act === 'confirm-no') clearConfirm();
@@ -2289,6 +2777,13 @@ var HR_APP = (function () {
     else if (act === 'report-csv') downloadCsv();
     else if (act === 'cancel-leave') askCancelLeave(t.getAttribute('data-id'));
     else if (act === 'close-shift') askCloseShift(t.getAttribute('data-id'), t.getAttribute('data-name'));
+    else if (act === 'staff-add') openStaffForm('add', null);
+    else if (act === 'staff-edit') openStaffForm('edit', t.getAttribute('data-id'));
+    else if (act === 'staff-cancel') closeStaffForm();
+    else if (act === 'staff-save') saveStaffForm();
+    else if (act === 'leave-attach-camera') pickLeaveAttach('leave-attach-camera');
+    else if (act === 'leave-attach-file') pickLeaveAttach('leave-attach-file');
+    else if (act === 'leave-attach-remove') removeLeaveAttach(t.getAttribute('data-id'));
   }
 
   function askConfirm(kind, text, fn, extraHtml) {
@@ -2633,7 +3128,7 @@ var HR_APP = (function () {
           '<div class="state ' + (shift ? 'in' : 'out') + '">' + (shift ? 'IN' : 'OUT') + '</div>' +
           '<div class="since">' + since + '</div>' +
           outletHtml + btn +
-          '<p class="gps-note">A photo is required each time. Location is attached only if you allow it; it is not required.</p>';
+          '<p class="gps-note">A photo is required each time. Take it with the camera in the app.</p>';
         setHomeCameraChrome(camera.open);
         var links = $('home-links');
         if (links) {
@@ -2653,9 +3148,10 @@ var HR_APP = (function () {
     var id = which === 'manager' ? 'tiles-manager' : 'tiles-supervisor';
     var el = $(id);
     if (!el) return;
-    var extra = which === 'manager'
-      ? '<button type="button" class="home-tile" data-act="open-staff"><div class="title">Staff list</div><span class="go">Names, IDs, outlets and roles</span></button>'
-      : '';
+    var staffGo = which === 'manager'
+      ? 'Add or edit people, or mark them Left'
+      : 'View people at your outlet';
+    var extra = '<button type="button" class="home-tile" data-act="open-staff"><div class="title">Staff</div><span class="go">' + staffGo + '</span></button>';
     el.innerHTML =
       '<button type="button" class="home-tile" data-act="open-home"><div class="title">Clock in / out</div><span class="go">Use this phone for a shift</span></button>' +
       '<button type="button" class="home-tile" data-act="open-today"><div class="title">Who is in today</div><span class="go">Today\u2019s attendance at your outlets</span></button>' +
@@ -2663,31 +3159,6 @@ var HR_APP = (function () {
       '<button type="button" class="home-tile" data-act="open-leave-apply"><div class="title">Apply for leave</div><span class="go">Your own leave</span></button>' +
       '<button type="button" class="home-tile" data-act="open-reports"><div class="title">Reports</div><span class="go">Attendance and leave, with CSV export</span></button>' +
       extra;
-  }
-
-  function getGps() {
-    return new Promise(function (resolve) {
-      if (typeof navigator === 'undefined' || !navigator.geolocation) return resolve(null);
-      var done = false;
-      var t = setTimeout(function () { if (!done) { done = true; resolve(null); } }, 6000);
-      try {
-        navigator.geolocation.getCurrentPosition(function (pos) {
-          if (done) return;
-          done = true;
-          clearTimeout(t);
-          resolve({
-            lat: pos.coords.latitude,
-            lng: pos.coords.longitude,
-            accuracy: pos.coords.accuracy
-          });
-        }, function () {
-          if (done) return;
-          done = true;
-          clearTimeout(t);
-          resolve(null);
-        }, { enableHighAccuracy: false, timeout: 5000, maximumAge: 30000 });
-      } catch (e) { clearTimeout(t); resolve(null); }
-    });
   }
 
   function staffCtx() {
@@ -2726,8 +3197,6 @@ var HR_APP = (function () {
     camera.punch = null;
     var panel = $('camera-panel');
     if (panel) panel.hidden = true;
-    var file = $('camera-file');
-    if (file) file.value = '';
     setText('e-camera', '');
     setHomeCameraChrome(false);
   }
@@ -2737,10 +3206,13 @@ var HR_APP = (function () {
     if (el) el.hidden = !on;
   }
 
+  var CAMERA_BLOCKED_MSG = 'Camera is blocked. In your browser settings, allow Camera for this site, then tap Try again.';
+  var CAMERA_UNAVAILABLE_MSG = 'Camera is not available on this phone. Clock in needs the camera.';
+
   function setCameraMode(modeName) {
     var live = modeName === 'live';
     var preview = modeName === 'preview';
-    var fallback = modeName === 'fallback';
+    var blocked = modeName === 'blocked';
     var video = $('camera-video');
     var img = $('camera-preview');
     if (video) video.hidden = !live;
@@ -2748,15 +3220,18 @@ var HR_APP = (function () {
     showCamBtn('btn-camera-take', live);
     showCamBtn('btn-camera-use', preview);
     showCamBtn('btn-camera-retake', preview);
-    showCamBtn('btn-camera-pick', fallback || live);
+    showCamBtn('btn-camera-retry', blocked);
     showCamBtn('btn-camera-cancel', true);
   }
 
   function startLiveCamera() {
     setText('e-camera', '');
+    camera.raw = null;
+    var img = $('camera-preview');
+    if (img) { img.removeAttribute('src'); img.hidden = true; }
     setCameraMode('live');
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      return showCameraFallback('Camera is not available on this phone. Choose a photo below.');
+      return showCameraBlocked(CAMERA_UNAVAILABLE_MSG);
     }
     return navigator.mediaDevices.getUserMedia({
       audio: false,
@@ -2776,16 +3251,16 @@ var HR_APP = (function () {
       }
       setCameraMode('live');
     }).catch(function () {
-      showCameraFallback('Camera is blocked. Allow the camera in your browser settings, or choose a photo below.');
+      showCameraBlocked(CAMERA_BLOCKED_MSG);
     });
   }
 
-  function showCameraFallback(msg) {
+  function showCameraBlocked(msg) {
     stopCameraStream();
     setText('e-camera', msg);
-    setCameraMode('fallback');
+    setCameraMode('blocked');
     var img = $('camera-preview');
-    if (img) img.hidden = true;
+    if (img) { img.removeAttribute('src'); img.hidden = true; }
   }
 
   function startClockPhoto(type) {
@@ -2835,8 +3310,7 @@ var HR_APP = (function () {
   function takeCameraPhoto() {
     var video = $('camera-video');
     if (!video || !camera.stream) {
-      setText('e-camera', 'Camera is not ready. Choose a photo below.');
-      showCameraFallback('Camera is not ready. Choose a photo below.');
+      showCameraBlocked('Camera is not ready. Tap Try again.');
       return;
     }
     var w = video.videoWidth || 480;
@@ -2845,8 +3319,9 @@ var HR_APP = (function () {
     canvas.width = w;
     canvas.height = h;
     var ctx = canvas.getContext('2d');
+    // Draw the frame as-is (no scaleX flip) so the saved photo matches the unmirrored live preview.
     try { ctx.drawImage(video, 0, 0, w, h); }
-    catch (e) { setText('e-camera', 'Could not take the photo. Try again or choose a photo.'); return; }
+    catch (e) { setText('e-camera', 'Could not take the photo. Tap Try again.'); return; }
     camera.raw = canvas.toDataURL('image/jpeg', 0.92);
     stopCameraStream();
     var img = $('camera-preview');
@@ -2859,33 +3334,8 @@ var HR_APP = (function () {
     camera.raw = null;
     var img = $('camera-preview');
     if (img) { img.removeAttribute('src'); img.hidden = true; }
-    var file = $('camera-file');
-    if (file) file.value = '';
     setCameraMode('live');
     startLiveCamera();
-  }
-
-  function pickCameraFile() {
-    var file = $('camera-file');
-    if (file) file.click();
-  }
-
-  function onCameraFile(e) {
-    var input = e && e.target;
-    var file = input && input.files && input.files[0];
-    if (!file) return;
-    var reader = new FileReader();
-    reader.onload = function () {
-      camera.raw = String(reader.result || '');
-      if (!camera.raw) { setText('e-camera', 'Could not read the photo. Try again.'); return; }
-      stopCameraStream();
-      var img = $('camera-preview');
-      if (img) { img.src = camera.raw; img.hidden = false; }
-      setText('e-camera', '');
-      setCameraMode('preview');
-    };
-    reader.onerror = function () { setText('e-camera', 'Could not read the photo. Try again.'); };
-    reader.readAsDataURL(file);
   }
 
   function cancelCamera() {
@@ -2934,7 +3384,7 @@ var HR_APP = (function () {
         url = canvas.toDataURL('image/jpeg', quality);
       }
       if (HR.photoByteLength(url) > HR.PHOTO_MAX_BYTES) {
-        return Promise.reject(new Error('Photo is too large. Take it again or pick a smaller picture.'));
+        return Promise.reject(new Error('Photo is too large. Take it again.'));
       }
       if (HR.photoByteLength(url) < HR.PHOTO_MIN_BYTES) {
         return Promise.reject(new Error('Photo could not be saved. Take it again.'));
@@ -2961,17 +3411,17 @@ var HR_APP = (function () {
           setText('e-camera', checked.error);
           return;
         }
-        return getGps().then(function (gps) {
-          if (gps) { punch.lat = gps.lat; punch.lng = gps.lng; punch.accuracy = gps.accuracy; }
-          return queueItem('punch', punch).then(function () {
-            var type = punch.type;
-            closeCamera();
-            setText('ok-home', type === HR.PUNCH_IN
-              ? 'Clocked in. It will sync when there is internet.'
-              : 'Clocked out. It will sync when there is internet.');
-            renderHome();
-            return refreshPendingCount().then(function () { return syncPending(); });
-          });
+        punch.lat = '';
+        punch.lng = '';
+        punch.accuracy = '';
+        return queueItem('punch', punch).then(function () {
+          var type = punch.type;
+          closeCamera();
+          setText('ok-home', type === HR.PUNCH_IN
+            ? 'Clocked in. It will sync when there is internet.'
+            : 'Clocked out. It will sync when there is internet.');
+          renderHome();
+          return refreshPendingCount().then(function () { return syncPending(); });
         });
       });
     }).catch(function (err) {
@@ -3020,6 +3470,140 @@ var HR_APP = (function () {
     });
   }
 
+  function resetLeaveAttach() {
+    state.leaveAttach = [];
+    ['leave-attach-camera', 'leave-attach-file'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.value = '';
+    });
+    setText('e-leave-attach', '');
+    renderLeaveAttachList();
+  }
+
+  function pickLeaveAttach(id) {
+    var el = $(id);
+    if (el) el.click();
+  }
+
+  function renderLeaveAttachList() {
+    var el = $('leave-attach-list');
+    if (!el) return;
+    var list = state.leaveAttach || [];
+    if (!list.length) { el.innerHTML = ''; return; }
+    el.innerHTML = list.map(function (a) {
+      var thumb = a.kind === 'pdf'
+        ? '<div class="doc-ico">PDF</div>'
+        : '<img alt="" src="' + escapeAttr(leaveAttachSrc(a)) + '">';
+      return '<div class="leave-attach-item">' + thumb +
+        '<div class="meta">' + escapeHtml(a.name) + '</div>' +
+        '<button type="button" class="btn-secondary" data-act="leave-attach-remove" data-id="' + escapeAttr(a.attachId) + '">Remove</button>' +
+        '</div>';
+    }).join('');
+  }
+
+  function leaveAttachSrc(a) {
+    if (!a) return '';
+    if (a.objectUrl) return a.objectUrl;
+    var data = a.data || '';
+    if (!data) return '';
+    if (/^data:/i.test(data)) return data;
+    return 'data:' + (a.mime || 'application/octet-stream') + ';base64,' + HR.stripAttachBase64(data);
+  }
+
+  function removeLeaveAttach(id) {
+    state.leaveAttach = (state.leaveAttach || []).filter(function (a) { return a.attachId !== id; });
+    setText('e-leave-attach', '');
+    renderLeaveAttachList();
+  }
+
+  function onLeaveAttachFile(e, source) {
+    var input = e && e.target;
+    var file = input && input.files && input.files[0];
+    if (input) input.value = '';
+    if (!file) return;
+    setText('e-leave-attach', '');
+    if ((state.leaveAttach || []).length >= HR.LEAVE_ATTACH_MAX) {
+      setText('e-leave-attach', 'You can attach up to 3 files');
+      return;
+    }
+    var mime = HR.canonLeaveAttachMime(file.name, file.type, '');
+    var kind = HR.leaveAttachKind(mime);
+    if (!kind) { setText('e-leave-attach', 'Use a photo or a PDF'); return; }
+    if (file.size > HR.LEAVE_ATTACH_MAX_BYTES) { setText('e-leave-attach', 'This file is too large (max 2 MB)'); return; }
+    readFileAsDataUrl(file).then(function (dataUrl) {
+      if (kind === 'pdf') {
+        if (HR.attachByteLength(dataUrl) > HR.LEAVE_ATTACH_MAX_BYTES) {
+          setText('e-leave-attach', 'This file is too large (max 2 MB)');
+          return;
+        }
+        return addLeaveAttach({
+          attachId: HR.newId('att'),
+          name: HR.safeLeaveAttachName(file.name, 'application/pdf'),
+          mime: 'application/pdf',
+          kind: 'pdf',
+          data: dataUrl
+        });
+      }
+      return compressLeaveImage(dataUrl).then(function (jpegUrl) {
+        var name = HR.safeLeaveAttachName(String(file.name || 'photo').replace(/\.[a-z0-9]+$/i, '') + '.jpg', 'image/jpeg');
+        return addLeaveAttach({
+          attachId: HR.newId('att'),
+          name: name,
+          mime: 'image/jpeg',
+          kind: 'image',
+          data: jpegUrl
+        });
+      });
+    }).catch(function (err) {
+      setText('e-leave-attach', shortErr(err) || 'Could not read the file. Try another photo or PDF.');
+    });
+  }
+
+  function addLeaveAttach(att) {
+    var checked = HR.validateLeaveAttachments((state.leaveAttach || []).concat([att]));
+    if (!checked.ok) { setText('e-leave-attach', checked.error); return; }
+    state.leaveAttach = checked.attachments;
+    renderLeaveAttachList();
+  }
+
+  function readFileAsDataUrl(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(String(reader.result || '')); };
+      reader.onerror = function () { reject(new Error('Could not read the file. Try another photo or PDF.')); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function compressLeaveImage(dataUrl) {
+    return loadImage(dataUrl).then(function (img) {
+      var max = HR.LEAVE_ATTACH_MAX_EDGE;
+      var w = img.naturalWidth || img.width;
+      var h = img.naturalHeight || img.height;
+      if (!w || !h) return Promise.reject(new Error('Could not read the file. Try another photo or PDF.'));
+      var scale = Math.min(1, max / Math.max(w, h));
+      var cw = Math.max(1, Math.round(w * scale));
+      var ch = Math.max(1, Math.round(h * scale));
+      var canvas = document.createElement('canvas');
+      canvas.width = cw;
+      canvas.height = ch;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, cw, ch);
+      ctx.drawImage(img, 0, 0, cw, ch);
+      var quality = 0.85;
+      var url = canvas.toDataURL('image/jpeg', quality);
+      while (HR.attachByteLength(url) > HR.LEAVE_ATTACH_MAX_BYTES && quality > 0.5) {
+        quality -= 0.08;
+        url = canvas.toDataURL('image/jpeg', quality);
+      }
+      if (HR.attachByteLength(url) > HR.LEAVE_ATTACH_MAX_BYTES) {
+        return Promise.reject(new Error('This file is too large (max 2 MB)'));
+      }
+      return url;
+    });
+  }
+
   function renderLeaveApply() {
     var types = (state.config.leaveTypes || HR.DEFAULT_LEAVE_TYPES).filter(function (t) { return HR.isActiveFlag(t.active); });
     var sel = $('leave-type');
@@ -3041,6 +3625,7 @@ var HR_APP = (function () {
     if ($('leave-start') && !$('leave-start').value) $('leave-start').value = today;
     if ($('leave-end') && !$('leave-end').value) $('leave-end').value = today;
     setText('e-leave', '');
+    renderLeaveAttachList();
     localBalances().then(function (b) { renderBalances('leave-balances', b); });
     if (state.online) {
       api('listMyLeave', authPayload()).then(function (res) {
@@ -3050,9 +3635,11 @@ var HR_APP = (function () {
   }
 
   function submitLeave() {
-    ['e-leave-type', 'e-leave-outlet', 'e-leave-start', 'e-leave-end', 'e-leave-dates', 'e-leave'].forEach(function (id) { setText(id, ''); });
+    ['e-leave-type', 'e-leave-outlet', 'e-leave-start', 'e-leave-end', 'e-leave-dates', 'e-leave', 'e-leave-attach'].forEach(function (id) { setText(id, ''); });
     setText('ok-leave', '');
     var halfOn = $('leave-half-on') && $('leave-half-on').checked;
+    var attCheck = HR.validateLeaveAttachments(state.leaveAttach || []);
+    if (!attCheck.ok) { setText('e-leave-attach', attCheck.error); return; }
     var app = {
       leaveId: HR.newLeaveId(),
       employeeId: state.user.id,
@@ -3064,7 +3651,8 @@ var HR_APP = (function () {
       half: halfOn ? $('leave-half').value : '',
       reason: $('leave-reason').value,
       device: '',
-      deviceAt: new Date().toISOString()
+      deviceAt: new Date().toISOString(),
+      attachments: attCheck.attachments
     };
     return loadAllKnownLeaves().then(function (leaves) {
       var checked = HR.validateLeaveApplication(app, {
@@ -3078,19 +3666,34 @@ var HR_APP = (function () {
           : checked.field === 'start' ? 'e-leave-start'
           : checked.field === 'end' ? 'e-leave-end'
           : checked.field === 'dates' || checked.field === 'days' || checked.field === 'half' ? 'e-leave-dates'
+          : checked.field === 'attachments' ? 'e-leave-attach'
           : 'e-leave';
         setText(field, checked.error);
         return;
       }
       var rec = checked.leave;
       rec.status = HR.LEAVE_PENDING_SUPERVISOR;
+      rec.attachments = (state.leaveAttach || []).map(function (a) {
+        return {
+          attachId: a.attachId,
+          name: a.name,
+          mime: a.mime,
+          kind: a.kind,
+          fileId: a.fileId || '',
+          data: a.data || ''
+        };
+      });
+      rec.attachmentCount = rec.attachments.length;
       return queueItem('leave', rec).then(function () {
         setText('ok-leave', 'Leave submitted. It will sync when there is internet.');
         $('leave-reason').value = '';
+        resetLeaveAttach();
         return refreshPendingCount().then(function () {
           renderLeaveApply();
           return syncPending();
         });
+      }).catch(function (err) {
+        setText('e-leave', shortErr(err));
       });
     });
   }
@@ -3130,14 +3733,62 @@ var HR_APP = (function () {
         : '';
       var why = l.status === HR.LEAVE_REJECTED
         ? '<div class="meta">Rejected: ' + escapeHtml(l.supervisorReason || l.managerReason || '') + '</div>' : '';
+      var attN = leaveAttachmentCount(l);
+      var att = attN
+        ? '<div class="meta">' + attN + ' attachment' + (attN === 1 ? '' : 's') + '</div>' +
+          '<div class="leave-docs" data-leave-docs="' + escapeAttr(l.leaveId) + '"></div>'
+        : '';
       return '<div class="leave-row">' +
         '<div class="name">' + escapeHtml(mine ? l.type : (l.name + ' \u00b7 ' + l.type)) + '</div>' +
         '<div class="meta">' + escapeHtml(l.start) + (l.start !== l.end ? ' to ' + escapeHtml(l.end) : '') +
         half + ' \u00b7 ' + escapeHtml(String(l.days)) + ' day(s) \u00b7 ' + escapeHtml(l.outlet) + '</div>' +
         (l.reason ? '<div class="meta">' + escapeHtml(l.reason) + '</div>' : '') +
+        att +
         why +
         '<span class="pill ' + pill + '">' + escapeHtml(HR.leaveStatusLabel(l.status)) + '</span>' +
         cancel + '</div>';
+    }).join('');
+    fillLeaveDocs(el);
+  }
+
+  function leaveAttachmentCount(l) {
+    if (!l) return 0;
+    if (l.attachmentCount) return Number(l.attachmentCount) || 0;
+    return (l.attachments && l.attachments.length) || 0;
+  }
+
+  function fillLeaveDocs(root) {
+    if (!root) return;
+    var nodes = root.querySelectorAll('[data-leave-docs]');
+    for (var i = 0; i < nodes.length; i++) {
+      loadLeaveDocsInto(nodes[i], nodes[i].getAttribute('data-leave-docs'));
+    }
+  }
+
+  function loadLeaveDocsInto(el, leaveId) {
+    if (!el || !leaveId) return;
+    loadLocalLeaves().then(function (rows) {
+      var rec = null;
+      rows.forEach(function (r) { if (r.id === leaveId) rec = r; });
+      var local = rec && rec.item && rec.item.attachments;
+      if (local && local.some(function (a) { return a.data; })) paintLeaveDocs(el, local);
+      if (!state.online) return;
+      return api('getLeaveAttachments', Object.assign({ leaveId: leaveId }, authPayload())).then(function (res) {
+        if (res && res.ok) paintLeaveDocs(el, res.attachments);
+      }).catch(function () {});
+    });
+  }
+
+  function paintLeaveDocs(el, files) {
+    files = (files || []).filter(function (a) { return a && (a.ok !== false || a.data); });
+    if (!files.length) { el.innerHTML = ''; return; }
+    el.innerHTML = files.map(function (a) {
+      var kind = a.kind || HR.leaveAttachKind(a.mime);
+      if (kind === 'pdf') {
+        return '<a class="btn-secondary leave-doc-link" href="' + escapeAttr(leaveAttachSrc(a)) + '" target="_blank" rel="noopener" download="' + escapeAttr(a.name || 'document.pdf') + '">Open PDF' +
+          (a.name ? ' \u00b7 ' + escapeHtml(a.name) : '') + '</a>';
+      }
+      return '<img class="leave-doc-img" alt="' + escapeAttr(a.name || 'Attachment') + '" src="' + escapeAttr(leaveAttachSrc(a)) + '">';
     }).join('');
   }
 
@@ -3219,7 +3870,8 @@ var HR_APP = (function () {
         return '<button type="button" class="leave-row" data-act="open-review" data-id="' + escapeAttr(l.leaveId) + '" style="width:100%">' +
           '<div class="name">' + escapeHtml(l.name) + ' \u00b7 ' + escapeHtml(l.type) + '</div>' +
           '<div class="meta">' + escapeHtml(l.start) + (l.start !== l.end ? ' to ' + escapeHtml(l.end) : '') +
-          (l.half ? ' \u00b7 ' + escapeHtml(l.half) : '') + ' \u00b7 ' + escapeHtml(String(l.days)) + ' day(s) \u00b7 ' + escapeHtml(l.outlet) + '</div>' +
+          (l.half ? ' \u00b7 ' + escapeHtml(l.half) : '') + ' \u00b7 ' + escapeHtml(String(l.days)) + ' day(s) \u00b7 ' + escapeHtml(l.outlet) +
+          (leaveAttachmentCount(l) ? ' \u00b7 ' + leaveAttachmentCount(l) + ' attachment' + (leaveAttachmentCount(l) === 1 ? '' : 's') : '') + '</div>' +
           '<span class="pill wait">' + escapeHtml(HR.leaveStatusLabel(l.status)) + '</span></button>';
       }).join('');
     }).catch(function (err) { setText('e-pending', shortErr(err)); });
@@ -3247,7 +3899,10 @@ var HR_APP = (function () {
       '<div class="meta">' + escapeHtml(l.start) + (l.start !== l.end ? ' to ' + escapeHtml(l.end) : '') +
       (l.half ? ' \u00b7 ' + escapeHtml(l.half) + ' half day' : '') + ' \u00b7 ' + escapeHtml(String(l.days)) + ' day(s)</div>' +
       '<div class="meta">' + escapeHtml(l.outlet) + (l.reason ? ' \u00b7 ' + escapeHtml(l.reason) : '') + '</div>' +
+      (leaveAttachmentCount(l) ? '<div class="meta">' + leaveAttachmentCount(l) + ' attachment' + (leaveAttachmentCount(l) === 1 ? '' : 's') + '</div>' : '') +
+      '<div class="leave-docs" id="review-docs" data-leave-docs="' + escapeAttr(l.leaveId) + '"></div>' +
       '<span class="pill wait">' + escapeHtml(HR.leaveStatusLabel(l.status)) + '</span></div>';
+    loadLeaveDocsInto($('review-docs'), l.leaveId);
     renderConfirm();
   }
 
@@ -3389,20 +4044,248 @@ var HR_APP = (function () {
     setTimeout(function () { URL.revokeObjectURL(a.href); a.parentNode.removeChild(a); }, 500);
   }
 
+  function staffFormOpen() { return !!(state.staffPage && state.staffPage.formMode); }
+
+  function clearStaffFormErrors() {
+    ['e-staff', 'e-staff-id', 'e-staff-name', 'e-staff-role', 'e-staff-outlet', 'e-staff-active', 'e-staff-form'].forEach(function (id) { setText(id, ''); });
+  }
+
+  function applyStaffListResult(res) {
+    state.staffPage.list = res.staff || [];
+    state.staffPage.outlets = res.outlets || [];
+    state.staffPage.canEdit = !!res.canEdit;
+    state.staffPage.selfId = res.selfId || '';
+    var hint = $('staff-hint');
+    if (hint) {
+      hint.textContent = state.staffPage.canEdit
+        ? 'Managers can add or edit people here. There is no delete \u2014 mark someone Left so their attendance and leave history is kept. Each staff member is assigned to one outlet. Changes need internet and show on that person\u2019s phone after the next sync.'
+        : 'This list is for your outlet. Only a manager can add or change people.';
+    }
+    fillStaffFilter();
+    var actions = $('staff-head-actions');
+    if (actions) {
+      actions.innerHTML = state.staffPage.canEdit
+        ? '<button type="button" class="btn-primary" data-act="staff-add">Add staff</button>'
+        : '';
+    }
+    renderStaffList();
+  }
+
+  function fillStaffFilter() {
+    var el = $('staff-filter-outlet');
+    if (!el) return;
+    var keep = el.value;
+    var names = [];
+    state.staffPage.list.forEach(function (s) {
+      HR.parseList(s.outlets).forEach(function (n) {
+        if (n && names.indexOf(n) < 0) names.push(n);
+      });
+      if (HR.isAllOutlets(s.outlets) && names.indexOf('All outlets') < 0) names.push('All outlets');
+    });
+    (state.staffPage.outlets || []).forEach(function (o) {
+      var n = o && o.name;
+      if (n && names.indexOf(n) < 0) names.push(n);
+    });
+    el.innerHTML = '<option value="">All</option>' + names.map(function (n) {
+      return '<option value="' + escapeAttr(n) + '">' + escapeHtml(n) + '</option>';
+    }).join('');
+    if (keep && names.indexOf(keep) >= 0) el.value = keep;
+  }
+
+  function staffMatchesFilter(s) {
+    var el = $('staff-filter-outlet');
+    var want = el ? String(el.value || '').trim() : '';
+    if (!want) return true;
+    if (want === 'All outlets') return HR.isAllOutlets(s.outlets);
+    if (HR.isAllOutlets(s.outlets)) return false;
+    return HR.outletMatch(s.outlets, want);
+  }
+
+  function renderStaffList() {
+    var el = $('staff-list');
+    if (!el) return;
+    var rows = (state.staffPage.list || []).filter(staffMatchesFilter);
+    if (!rows.length) { el.innerHTML = '<p class="hint">No staff to show.</p>'; return; }
+    el.innerHTML = rows.map(function (s) {
+      var edit = state.staffPage.canEdit
+        ? '<div class="row-actions"><button type="button" class="btn-secondary" data-act="staff-edit" data-id="' + escapeAttr(s.id) + '">Edit</button></div>'
+        : '';
+      return '<div class="staff-row"><div class="name">' + escapeHtml(s.name) + ' \u00b7 ' + escapeHtml(s.id) + '</div>' +
+        '<div class="meta">' + escapeHtml(s.role) + ' \u00b7 ' + escapeHtml(s.outlets || 'All') +
+        ' \u00b7 ' + escapeHtml(HR.regionLabel(s.region)) +
+        (s.supervisorOf ? ' \u00b7 Supervisor of ' + escapeHtml(s.supervisorOf) : '') +
+        ' \u00b7 ' + escapeHtml(HR.isStaffActive(s) ? 'Active' : 'Left') + '</div>' + edit + '</div>';
+    }).join('');
+  }
+
+  function closeStaffForm() {
+    state.staffPage.formMode = '';
+    state.staffPage.editingId = '';
+    state.staffPage.saving = false;
+    var form = $('staff-form');
+    if (form) form.hidden = true;
+    clearStaffFormErrors();
+  }
+
+  function updateStaffOutletOptions() {
+    var sel = $('staff-outlet');
+    if (!sel) return;
+    var role = ($('staff-role') && $('staff-role').value) || 'Staff';
+    var keep = sel.value;
+    var opts = [];
+    if (state.staffPage.canEdit && HR.isAllOutlets(state.user && state.user.outlets) && role === 'Manager') {
+      opts.push({ value: 'All', label: 'All outlets' });
+    }
+    (state.staffPage.outlets || []).forEach(function (o) {
+      if (o && o.name) opts.push({ value: o.name, label: o.name });
+    });
+    sel.innerHTML = opts.map(function (o) {
+      return '<option value="' + escapeAttr(o.value) + '">' + escapeHtml(o.label) + '</option>';
+    }).join('');
+    if (keep) {
+      for (var i = 0; i < opts.length; i++) {
+        if (opts[i].value === keep) { sel.value = keep; break; }
+      }
+    }
+    updateStaffRegionLine();
+  }
+
+  function updateStaffRegionLine() {
+    var outlet = $('staff-outlet') && $('staff-outlet').value;
+    var region = HR.isAllOutlets(outlet)
+      ? (staffBeingEdited() && staffBeingEdited().region) || 'East'
+      : HR.regionForOutlet(outlet, state.staffPage.outlets);
+    var el = $('staff-region');
+    if (el) el.textContent = HR.regionLabel(region);
+  }
+
+  function staffBeingEdited() {
+    var id = state.staffPage.editingId;
+    if (!id) return null;
+    var list = state.staffPage.list || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
+  function openStaffForm(modeName, id) {
+    if (!state.staffPage.canEdit) return;
+    clearStaffFormErrors();
+    setText('ok-staff', '');
+    state.staffPage.formMode = modeName;
+    state.staffPage.editingId = modeName === 'edit' ? String(id || '') : '';
+    var rec = staffBeingEdited();
+    if (modeName === 'edit' && !rec) { setText('e-staff', 'This person is no longer in the list. Refresh and try again.'); return; }
+    var form = $('staff-form');
+    if (form) form.hidden = false;
+    var title = $('staff-form-title');
+    if (title) title.textContent = modeName === 'edit' ? 'Edit staff' : 'Add staff';
+    var idInput = $('staff-id');
+    var idRo = $('staff-id-ro');
+    if (modeName === 'edit') {
+      if (idInput) { idInput.hidden = true; idInput.value = rec.id; }
+      if (idRo) { idRo.hidden = false; idRo.textContent = rec.id; }
+    } else {
+      if (idInput) { idInput.hidden = false; idInput.value = ''; idInput.disabled = false; }
+      if (idRo) { idRo.hidden = true; idRo.textContent = ''; }
+    }
+    if ($('staff-name')) $('staff-name').value = rec ? rec.name : '';
+    if ($('staff-role')) {
+      $('staff-role').value = rec ? HR.roleLabel(rec.role) : 'Staff';
+      var self = rec && rec.id === state.staffPage.selfId;
+      $('staff-role').disabled = !!self;
+    }
+    updateStaffOutletOptions();
+    if ($('staff-outlet')) {
+      if (rec) $('staff-outlet').value = HR.isAllOutlets(rec.outlets) ? 'All' : (HR.parseList(rec.outlets)[0] || rec.outlets || '');
+    }
+    updateStaffRegionLine();
+    var activeWrap = $('staff-active-wrap');
+    if (activeWrap) activeWrap.hidden = modeName !== 'edit';
+    if ($('staff-active')) {
+      $('staff-active').value = rec && !HR.isStaffActive(rec) ? HR.STAFF_LEFT : HR.STAFF_ACTIVE;
+      $('staff-active').disabled = !!(rec && rec.id === state.staffPage.selfId);
+    }
+    scrollIntoViewSafe(form, 'start', true);
+    if (modeName !== 'edit' && idInput && idInput.focus) {
+      try { idInput.focus({ preventScroll: true }); } catch (e) { try { idInput.focus(); } catch (e2) {} }
+    }
+  }
+
+  function saveStaffForm() {
+    if (!state.staffPage.canEdit || state.staffPage.saving) return;
+    clearStaffFormErrors();
+    setText('ok-staff', '');
+    if (!state.online) { setText('e-staff-form', 'Saving staff needs internet'); return; }
+    var rec = staffBeingEdited();
+    var payloadStaff = {
+      id: rec ? rec.id : (($('staff-id') && $('staff-id').value) || ''),
+      name: $('staff-name') && $('staff-name').value,
+      role: $('staff-role') && $('staff-role').value,
+      outlets: $('staff-outlet') && $('staff-outlet').value,
+      region: staffBeingEdited() && HR.isAllOutlets($('staff-outlet') && $('staff-outlet').value) ? staffBeingEdited().region : '',
+      active: rec ? (($('staff-active') && $('staff-active').value) || HR.STAFF_ACTIVE) : HR.STAFF_ACTIVE
+    };
+    var checked = HR.validateStaffRecord(payloadStaff, {
+      staff: state.staffPage.list,
+      outlets: state.staffPage.outlets,
+      editor: {
+        id: state.staffPage.selfId || (state.user && state.user.id),
+        role: state.user && state.user.role,
+        outlets: state.user && state.user.outlets,
+        active: HR.STAFF_ACTIVE
+      },
+      editingId: rec ? rec.id : ''
+    });
+    if (!checked.ok) {
+      var fieldId = checked.field === 'id' ? 'e-staff-id'
+        : checked.field === 'name' ? 'e-staff-name'
+        : checked.field === 'role' ? 'e-staff-role'
+        : checked.field === 'outlet' ? 'e-staff-outlet'
+        : checked.field === 'active' ? 'e-staff-active'
+        : 'e-staff-form';
+      setText(fieldId, checked.error);
+      scrollIntoViewSafe($(fieldId) || $('staff-form'), 'start', true);
+      return;
+    }
+    state.staffPage.saving = true;
+    setText('ok-staff', 'Saving\u2026');
+    api('saveStaff', Object.assign({ staffId: rec ? rec.id : '', staff: checked.staff }, authPayload())).then(function (res) {
+      state.staffPage.saving = false;
+      if (!res || !res.ok) {
+        setText('ok-staff', '');
+        var fid = res && res.field === 'id' ? 'e-staff-id'
+          : res && res.field === 'name' ? 'e-staff-name'
+          : res && res.field === 'role' ? 'e-staff-role'
+          : res && res.field === 'outlet' ? 'e-staff-outlet'
+          : res && res.field === 'active' ? 'e-staff-active'
+          : 'e-staff-form';
+        setText(fid, (res && res.error) || 'Could not save');
+        scrollIntoViewSafe($(fid) || $('staff-form'), 'start', true);
+        return;
+      }
+      applyStaffListResult(res);
+      closeStaffForm();
+      var saved = res.saved || {};
+      setText('ok-staff', saved.added
+        ? (saved.name || 'Staff') + ' was added.'
+        : (saved.name || 'Staff') + ' was updated.');
+    }).catch(function (err) {
+      state.staffPage.saving = false;
+      setText('ok-staff', '');
+      setText('e-staff-form', shortErr(err));
+    });
+  }
+
   function loadStaffList() {
     setText('e-staff', '');
+    setText('ok-staff', '');
+    closeStaffForm();
     var el = $('staff-list');
     if (!state.online) { setText('e-staff', 'The staff list needs internet'); if (el) el.innerHTML = ''; return; }
     if (el) el.innerHTML = '<p class="hint">Loading\u2026</p>';
     api('listStaff', authPayload()).then(function (res) {
-      if (!res || !res.ok) { setText('e-staff', (res && res.error) || 'Could not load'); return; }
-      el.innerHTML = (res.staff || []).map(function (s) {
-        return '<div class="staff-row"><div class="name">' + escapeHtml(s.name) + ' \u00b7 ' + escapeHtml(s.id) + '</div>' +
-          '<div class="meta">' + escapeHtml(s.role) + ' \u00b7 ' + escapeHtml(s.outlets || 'All') +
-          ' \u00b7 ' + escapeHtml(HR.regionLabel(s.region)) +
-          (s.supervisorOf ? ' \u00b7 Supervisor of ' + escapeHtml(s.supervisorOf) : '') +
-          ' \u00b7 ' + escapeHtml(HR.isStaffActive(s) ? 'Active' : 'Left') + '</div></div>';
-      }).join('') || '<p class="hint">No staff to show.</p>';
+      if (!res || !res.ok) { setText('e-staff', (res && res.error) || 'Could not load'); if (el) el.innerHTML = ''; return; }
+      applyStaffListResult(res);
     }).catch(function (err) { setText('e-staff', shortErr(err)); });
   }
 
@@ -3454,7 +4337,10 @@ var HR_APP = (function () {
       else if (action === 'attendanceReport') runner.attendanceReport(payload);
       else if (action === 'leaveReport') runner.leaveReport(payload);
       else if (action === 'listStaff') runner.listStaff(payload);
+      else if (action === 'saveStaff') runner.saveStaff(payload);
       else if (action === 'getPunchPhotos' || action === 'getPunchPhoto') runner.getPunchPhotos(payload);
+      else if (action === 'uploadLeaveAttachment') runner.uploadLeaveAttachment(payload);
+      else if (action === 'getLeaveAttachments' || action === 'getLeaveAttachment') runner.getLeaveAttachments(payload);
       else reject(new Error('Unknown action'));
     });
   }
@@ -3507,6 +4393,7 @@ var HR_APP = (function () {
       });
       cacheConfig(state.config);
       if (checkBoundStillActive()) return false;
+      refreshSessionProfile(false);
       if (state.screen === 'login') renderLogin();
       return true;
     }).catch(function (err) {
@@ -3565,11 +4452,7 @@ var HR_APP = (function () {
         });
       }
       leaves.forEach(function (leave) {
-        jobs.push(api('applyLeave', Object.assign({ leave: leave }, authPayloadForLeave(leave))).then(function (res) {
-          if (isInactiveResult(res)) flagStaffInactive(res && res.error);
-          if (res && (res.ok || res.duplicate)) return markStatus('leave', leave.leaveId, 'synced', '');
-          return markStatus('leave', leave.leaveId, 'rejected', (res && res.error) || 'Rejected');
-        }));
+        jobs.push(syncLeaveItem(leave));
       });
       return Promise.all(jobs);
     }).catch(function (err) {
@@ -3577,7 +4460,98 @@ var HR_APP = (function () {
     }).then(function () {
       state.syncing = false;
       return refreshPendingCount();
-    }).then(function () { renderChrome(); });
+    }).then(function () {
+      return refreshSessionProfile(true).then(function () { renderChrome(); });
+    });
+  }
+
+  function applyLocalProfileRefresh() {
+    if (!state.user) return;
+    var rec = boundStaffFromConfig();
+    if (!rec) return;
+    if (state.boundId && state.user.id !== state.boundId) return;
+    state.user.name = rec.name || state.user.name;
+    state.user.outlets = rec.outlets;
+    state.user.region = rec.region || state.user.region;
+    if (state.screen === 'home') renderHome();
+  }
+
+  function refreshSessionProfile(useNetwork) {
+    if (!state.user) return Promise.resolve();
+    if (!useNetwork || (!state.online && !canGas()) || (!isApiReady() && mode === 'standalone')) {
+      applyLocalProfileRefresh();
+      return Promise.resolve();
+    }
+    if (!state.user.pinHash) {
+      applyLocalProfileRefresh();
+      return Promise.resolve();
+    }
+    return api('checkLogin', { pinHash: state.user.pinHash, deviceId: state.deviceId }).then(function (res) {
+      if (isInactiveResult(res)) { flagStaffInactive(res.error); return; }
+      if (!res || !res.ok) { applyLocalProfileRefresh(); return; }
+      state.user.name = res.name || state.user.name;
+      state.user.outlets = res.outlets;
+      state.user.region = res.region || state.user.region;
+      state.user.supervisorOf = res.supervisorOf || state.user.supervisorOf || '';
+      state.user.role = HR.canonRole(res.role || state.user.role);
+      if (state.screen === 'home') renderHome();
+    }).catch(function () { applyLocalProfileRefresh(); });
+  }
+
+  function leaveForApply(leave) {
+    var slim = {};
+    Object.keys(leave || {}).forEach(function (k) {
+      if (k !== 'attachments') slim[k] = leave[k];
+    });
+    // Files are uploaded one-by-one after the leave row exists, to keep the POST small.
+    slim.attachments = [];
+    slim.attachmentCount = 0;
+    return slim;
+  }
+
+  function saveQueuedLeaveProgress(leave) {
+    return loadQueue().then(function (rows) {
+      var rec = null;
+      rows.forEach(function (r) { if (r.id === leave.leaveId && r.kind === 'leave') rec = r; });
+      if (!rec) return;
+      rec.item = leave;
+      if (!db) { lsWrite(rows); return; }
+      return idbOp('queue', 'readwrite', function (st) { return st.put(rec); });
+    });
+  }
+
+  function syncLeaveItem(leave) {
+    return api('applyLeave', Object.assign({ leave: leaveForApply(leave) }, authPayloadForLeave(leave))).then(function (res) {
+      if (isInactiveResult(res)) flagStaffInactive(res && res.error);
+      if (!res || !(res.ok || res.duplicate)) {
+        return markStatus('leave', leave.leaveId, 'rejected', (res && res.error) || 'Rejected');
+      }
+      var atts = leave.attachments || [];
+      var chain = Promise.resolve();
+      atts.forEach(function (a) {
+        if (!a || a.fileId || !a.attachId || !a.data) return;
+        chain = chain.then(function () {
+          return api('uploadLeaveAttachment', Object.assign({
+            leaveId: leave.leaveId,
+            attachment: {
+              attachId: a.attachId,
+              name: a.name,
+              mime: a.mime,
+              data: HR.stripAttachBase64(a.data)
+            }
+          }, authPayloadForLeave(leave))).then(function (up) {
+            if (!up || !up.ok) throw new Error((up && up.error) || 'The file could not be saved. It will be tried again.');
+            if (up.attachment && up.attachment.fileId) a.fileId = up.attachment.fileId;
+            return saveQueuedLeaveProgress(leave);
+          });
+        });
+      });
+      return chain.then(function () {
+        return markStatus('leave', leave.leaveId, 'synced', '');
+      }).catch(function (err) {
+        return markStatus('leave', leave.leaveId, 'error', shortErr(err));
+      });
+    });
   }
 
   function authPayloadForLeave(leave) {
@@ -3634,6 +4608,9 @@ var HR_APP = (function () {
       if (kind === 'punch' && rec.item && rec.item.photoBase64) {
         return Promise.reject(new Error('This phone cannot save a clock-in photo. Try Chrome or Safari, and turn off private browsing.'));
       }
+      if (kind === 'leave' && rec.item && rec.item.attachments && rec.item.attachments.some(function (a) { return a && a.data; })) {
+        return Promise.reject(new Error('This phone cannot save leave attachments. Try Chrome or Safari, and turn off private browsing.'));
+      }
       var rows = lsQueue().filter(function (r) { return r.id !== rec.id; });
       rows.push(rec);
       lsWrite(rows);
@@ -3667,6 +4644,12 @@ var HR_APP = (function () {
         if (rec.item) {
           rec.item.photoBase64 = '';
           rec.item.photo = '';
+          if (rec.item.attachments) {
+            rec.item.attachments = rec.item.attachments.map(function (a) {
+              var meta = HR.leaveAttachmentMeta(a);
+              return meta;
+            });
+          }
         }
       }
       if (!db) { lsWrite(rows); return; }
